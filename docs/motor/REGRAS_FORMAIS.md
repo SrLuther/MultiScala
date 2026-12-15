@@ -66,6 +66,19 @@ Regras (nível 1):
   outro dia da semana aparece `FolgaRetroativa`. Se `R ∉ O` ou `RestsRequired = 0`, a semana não tem
   `FolgaRetroativa`.
 
+### 4.1 Feriado com equipe reduzida (descanso a mais para quem não trabalha)
+
+Seja `H` o conjunto de dias de `O`, de segunda a sábado, com `SpecialDayInput` `EquipeReduzida` para o
+setor. Com `ClosedDayIsExtraRest = true`, quem **não trabalha** num dia `h ∈ H` com `h ≠ R` (ou com
+`RestsRequired = 0`) recebe `FolgaFeriado`: descanso a mais, que **não** conta entre as folgas da semana.
+Nesse caso a regra `SEMANA_5X2` passa a ser: em `O \ {dias de H com FolgaFeriado}`, exatamente
+`RestsRequired` dias são `Folga`/`FolgaRetroativa` e os demais são `Trabalho`. Se `R ∈ H`, `R` continua
+sendo `FolgaRetroativa` (o feriado conta como a retroativa, sem descanso extra). Com
+`ClosedDayIsExtraRest = false`, não existe `FolgaFeriado`: quem não trabalha no feriado reduzido recebe
+`Folga` comum, que conta normalmente. `FolgaFeriado` em qualquer outra situação é violação `SEMANA_5X2`.
+`FolgaFeriado` não é `Folga` para `PAR_NAO_FOLGAM_JUNTOS` nem para `EQUILIBRIO_TURNOS`, e não é `Trabalho`
+para `DIAS_CONSECUTIVOS`.
+
 Consequências (não são regras extras): domingo aberto trabalhado → retroativa + uma folga complementar
 em outro dia de segunda a sábado; domingo de folga → domingo + retroativa e nenhuma outra.
 

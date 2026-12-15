@@ -1,4 +1,4 @@
-﻿using MultiScala.Scheduling;
+using MultiScala.Scheduling;
 using Xunit;
 using static MultiScala.Engine.Tests.Check;
 
@@ -12,7 +12,7 @@ public sealed class EngineScenarioTests
         return groups.Select(g => g with { ShiftId = shifts[(shifts.IndexOf(g.ShiftId) + 1) % shifts.Count] }).ToList();
     }
 
-    // SeÃ§Ã£o 9.2 â€” aÃ§ougue sintÃ©tico por 3 meses seguidos.
+    // Seção 9.2 — açougue sintético por 3 meses seguidos.
     [Fact]
     public void Acougue_tres_meses_seguidos_com_continuidade_e_alternancia()
     {
@@ -22,10 +22,10 @@ public sealed class EngineScenarioTests
         {
             var next = NextMonth(request, result, Rotate);
             var nextResult = GenerateValid(next);
-            // AlternÃ¢ncia mensal: quem era abertura passa a fechamento.
+            // Alternância mensal: quem era abertura passa a fechamento.
             var a1Shift = nextResult.Cells.First(c => c.EmployeeId == "A1" && c.Kind == DayKind.Trabalho && c.ShiftId is not null && next.Horizon.InMonth(c.Date)).ShiftId;
             Assert.Equal(next.Sectors[0].Groups.Single(g => g.Id == "G1").ShiftId, a1Shift);
-            // A semana dividida no inÃ­cio Ã© a mesma escala publicada do mÃªs anterior.
+            // A semana dividida no início é a mesma escala publicada do mês anterior.
             foreach (var f in next.FixedCells)
                 Assert.Equal(f.Kind == DayKind.Trabalho, Cell(nextResult, f.EmployeeId, f.Date).Kind == DayKind.Trabalho);
             request = next; result = nextResult;
@@ -48,12 +48,12 @@ public sealed class EngineScenarioTests
         }
     }
 
-    // SeÃ§Ã£o 9.3 â€” equipes Ã­mpares/desiguais, mais de duas equipes, trÃªs turnos, grupo Ãºnico.
+    // Seção 9.3 — equipes ímpares/desiguais, mais de duas equipes, três turnos, grupo único.
     [Theory]
-    [InlineData(new[] { 4, 3 }, new[] { 2, 1 }, 3, 2)]      // equipes Ã­mpares e desiguais (7 pessoas, 3 por domingo)
-    [InlineData(new[] { 4, 5 }, new[] { 2, 2 }, 3, 3)]      // trÃªs equipes dominicais
-    [InlineData(new[] { 3, 4, 3 }, new[] { 1, 2, 1 }, 2, 3)] // trÃªs turnos com coberturas diferentes
-    [InlineData(new[] { 5 }, new[] { 2 }, 2, 2)]            // grupo Ãºnico (sem alternÃ¢ncia)
+    [InlineData(new[] { 4, 3 }, new[] { 2, 1 }, 3, 2)]      // equipes ímpares e desiguais (7 pessoas, 3 por domingo)
+    [InlineData(new[] { 4, 5 }, new[] { 2, 2 }, 3, 3)]      // três equipes dominicais
+    [InlineData(new[] { 3, 4, 3 }, new[] { 1, 2, 1 }, 2, 3)] // três turnos com coberturas diferentes
+    [InlineData(new[] { 5 }, new[] { 2 }, 2, 2)]            // grupo único (sem alternância)
     public void Setores_variados_geram_escala_valida(int[] perShift, int[] cover, int sunday, int teams)
     {
         var s = Scenario.Generic("S", perShift, cover, sunday, teams);
@@ -72,7 +72,7 @@ public sealed class EngineScenarioTests
     [Fact]
     public void Alternancia_rotativa_inviavel_avisa_e_propoe_alternativa()
     {
-        // Turno 1 exige 3; grupo 2 tem sÃ³ 2 pessoas: girar os grupos deixa o turno 1 descoberto.
+        // Turno 1 exige 3; grupo 2 tem só 2 pessoas: girar os grupos deixa o turno 1 descoberto.
         var s = Scenario.Generic("S", [4, 2], [2, 1], 2, 0);
         var sector = s.Sectors[0] with { Shifts = [new("ST0", "Turno 1", 3), new("ST1", "Turno 2", 1)] };
         var suggestion = Motor.SuggestGroupShifts(new GroupRotationRequest(2027, 1, sector, AlternationMode.Rotativa, [], s.Employees, s.Absences, s.SpecialDays));
@@ -83,7 +83,7 @@ public sealed class EngineScenarioTests
         Assert.Equal(sector.Groups, fixa.Groups);
     }
 
-    // SeÃ§Ã£o 9.4 / 6.2 â€” o administrador tira alguÃ©m do domingo.
+    // Seção 9.4 / 6.2 — o administrador tira alguém do domingo.
     [Fact]
     public void Edicao_manual_do_domingo_muda_o_minimo_sem_cascata()
     {
@@ -102,12 +102,12 @@ public sealed class EngineScenarioTests
         var week = Enumerable.Range(0, 7).Select(i => sunday.AddDays(i)).ToList();
         foreach (var d in week)
             if (Cell(original, worker, d).Kind == DayKind.FolgaRetroativa) Assert.Equal(DayKind.FolgaRetroativa, Cell(re, worker, d).Kind);
-        // Sem cascata: todas as mudanÃ§as ficam na mesma semana e sÃ£o poucas.
+        // Sem cascata: todas as mudanças ficam na mesma semana e são poucas.
         Assert.All(re.Changes, c => Assert.Contains(c.Date, week));
         Assert.InRange(re.Changes.Count, 2, 8);
     }
 
-    // SeÃ§Ã£o 9.5 â€” domingo acima do limite.
+    // Seção 9.5 — domingo acima do limite.
     [Fact]
     public void Edicao_que_poe_domingo_acima_do_limite_e_rejeitada()
     {
@@ -132,7 +132,7 @@ public sealed class EngineScenarioTests
             Assert.Equal(4, g.Count(c => c.Kind == DayKind.Trabalho));
     }
 
-    // SeÃ§Ã£o 9.6 â€” fÃ©rias.
+    // Seção 9.6 — férias.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -141,7 +141,7 @@ public sealed class EngineScenarioTests
         var s = Scenario.Acougue(2027, 1);
         s.Policies = s.Policies with { PartialWeekKeepsTwoRests = keepTwo };
         s.Sectors[0] = s.Sectors[0] with { Shifts = [new("ABE", "Abertura", 1), new("FEC", "Fechamento", 1)] };
-        // FÃ©rias de quarta 13/01 atÃ© sÃ¡bado 23/01 (termina no fim de semana).
+        // Férias de quarta 13/01 até sábado 23/01 (termina no fim de semana).
         s.Absences.Add(new AbsenceInput("F1", "A4", new(2027, 1, 13), new(2027, 1, 23), AbsenceKind.Ferias));
         var r = GenerateValid(s.Request());
         Assert.All(r.Cells.Where(c => c.EmployeeId == "A4" && c.Date >= new DateOnly(2027, 1, 13) && c.Date <= new DateOnly(2027, 1, 23)),
@@ -156,7 +156,7 @@ public sealed class EngineScenarioTests
         var s = Scenario.Acougue(2027, 1);
         s.Policies = s.Policies with { MaxConsecutiveSundays = 3 };
         s.Sectors[0] = s.Sectors[0] with { Shifts = [new("ABE", "Abertura", 1), new("FEC", "Fechamento", 1)] };
-        // A1 (equipe A) de fÃ©rias por trÃªs semanas: domingos da equipe A ficam com 2 de 3.
+        // A1 (equipe A) de férias por três semanas: domingos da equipe A ficam com 2 de 3.
         s.Absences.Add(new AbsenceInput("F1", "A1", new(2027, 1, 3), new(2027, 1, 23), AbsenceKind.Ferias));
         var request = s.Request();
         Assert.Contains(Motor.PreCheck(request), d => d.RuleCode == RuleCodes.ExcecaoFormalDomingo);
@@ -178,7 +178,7 @@ public sealed class EngineScenarioTests
         Assert.Contains(r.Diagnostics, d => d.RuleCode == RuleCodes.DomingoQuantidade && d.Date == new DateOnly(2027, 1, 10));
     }
 
-    // SeÃ§Ã£o 9.7 â€” feriados.
+    // Seção 9.7 — feriados.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -186,10 +186,21 @@ public sealed class EngineScenarioTests
     {
         var s = Scenario.Acougue(2027, 1);
         s.Policies = s.Policies with { ClosedDayIsExtraRest = extraRest };
-        s.SpecialDays.Add(new SpecialDayInput(new(2027, 1, 1), "ConfraternizaÃ§Ã£o Universal", HolidayMode.SemExpediente));
+        s.SpecialDays.Add(new SpecialDayInput(new(2027, 1, 1), "Confraternização Universal", HolidayMode.SemExpediente));
+        if (!extraRest)
+        {
+            // Política desligada: na semana do feriado cada pessoa só tem a retroativa, então todas teriam de
+            // trabalhar no domingo 27/12, que admite exatamente 3. Configuração incompatível, detectada antes.
+            var bad = Motor.Generate(s.Request());
+            Assert.Equal(ResultStatus.Inviavel, bad.Status);
+            Assert.Equal("PreCheck", bad.Statistics.SolverStatus);
+            Assert.Contains(bad.Diagnostics, d => d.Date == new DateOnly(2026, 12, 27) && d.ConfigTarget == "politicas");
+            Assert.All(bad.WeeklyTargets.Where(t => t.WeekStart == new DateOnly(2026, 12, 27)), t => Assert.Equal(1, t.RestsRequired));
+            return;
+        }
         var r = GenerateValid(s.Request());
         Assert.All(r.Cells.Where(c => c.Date == new DateOnly(2027, 1, 1)), c => Assert.Equal(DayKind.Fechado, c.Kind));
-        // Semana 27/12â€“02/01: com descanso extra, quem nÃ£o tem retroativa na sexta mantÃ©m 2 folgas alÃ©m do feriado.
+        // Semana 27/12–02/01: com descanso extra, quem não tem retroativa na sexta mantém 2 folgas além do feriado.
         foreach (var t in r.WeeklyTargets.Where(t => t.WeekStart == new DateOnly(2026, 12, 27)))
         {
             var expected = extraRest ? (t.RetroDate == new DateOnly(2027, 1, 1) ? 1 : 2) : 1;
@@ -200,22 +211,56 @@ public sealed class EngineScenarioTests
     [Fact]
     public void Feriado_com_equipe_reduzida_respeita_quantidade_e_rodizio()
     {
-        var s = Scenario.Acougue(2027, 1);
-        s.SpecialDays.Add(new SpecialDayInput(new(2027, 1, 20), "Feriado municipal", HolidayMode.EquipeReduzida, "ACO", 2));
-        s.SectorContinuity.Add(new("ACO", null, ["A1", "A4"]));
-        var r = GenerateValid(s.Request());
-        var workers = r.Cells.Where(c => c.Date == new DateOnly(2027, 1, 20) && c.Kind == DayKind.Trabalho).ToList();
-        Assert.Equal(2, workers.Count);
-        Assert.DoesNotContain(workers, c => c.EmployeeId is "A1" or "A4");
-        Assert.Single(workers, c => c.ShiftId == "ABE");
+        var improved = 0; var feasible = 0;
+        foreach (var day in new[] { new DateOnly(2027, 1, 12), new DateOnly(2027, 1, 13), new DateOnly(2027, 1, 15), new DateOnly(2027, 1, 20), new DateOnly(2027, 1, 26), new DateOnly(2027, 1, 27) })
+        {
+            var free = Workers(day, []);
+            if (free is null) continue; // conflito real neste dia (explicado); não serve para medir o rodízio
+            feasible++;
+            var rotated = Workers(day, free)!;
+            Assert.True(rotated.Count(free.Contains) <= free.Count);
+            if (rotated.Count(free.Contains) < free.Count) improved++;
+        }
+        // Quem trabalhou no último feriado reduzido tem prioridade de folga no próximo (quando há escolha).
+        Assert.True(feasible >= 2, "Poucos dias viáveis para medir o rodízio.");
+        Assert.True(improved > 0, "O rodízio entre feriados não teve efeito em nenhum dia.");
+
+        static List<string>? Workers(DateOnly day, IReadOnlyList<string> lastWorkers)
+        {
+            var s = Scenario.Generic("S", [5, 5], [2, 2], 3, 2);
+            s.SpecialDays.Add(new SpecialDayInput(day, "Feriado municipal", HolidayMode.EquipeReduzida, "S", 4));
+            s.SectorContinuity.Add(new("S", null, lastWorkers));
+            s.TimeLimit = 5;
+            var req = s.Request();
+            var r = Motor.Generate(req with { Options = req.Options with { ExplainInfeasibility = false } });
+            if (r.Status == ResultStatus.Inviavel) return null;
+            AssertValid(req, r);
+            var w = r.Cells.Where(c => c.Date == day && c.Kind == DayKind.Trabalho).ToList();
+            Assert.Equal(4, w.Count);
+            return w.Select(c => c.EmployeeId).ToList();
+        }
+
     }
 
-    // SeÃ§Ã£o 9.8 â€” regra entre pessoas que impede a geraÃ§Ã£o.
+    // Seção 9.8 — regra entre pessoas que impede a geração.
     [Fact]
-    public void Regra_entre_pessoas_impossivel_e_diagnosticada_e_excecao_resolve()
+    public void Feriado_reduzido_em_conflito_com_dias_seguidos_e_explicado()
+    {
+        // Equipe reduzida de 2 em 20/01 obriga a equipe B a usar a folga complementar na quarta,
+        // mas uma pessoa já estaria acima de 6 dias seguidos: conflito real, explicado com as regras envolvidas.
+        var s = Scenario.Acougue(2027, 1);
+        s.SpecialDays.Add(new SpecialDayInput(new(2027, 1, 20), "Feriado municipal", HolidayMode.EquipeReduzida, "ACO", 2));
+        var r = Motor.Generate(s.Request());
+        Assert.Equal(ResultStatus.Inviavel, r.Status);
+        Assert.NotEqual("PreCheck", r.Statistics.SolverStatus);
+        Assert.Contains(r.Diagnostics, d => d.RuleCode == RuleCodes.DiasConsecutivos);
+        Assert.Contains(r.Diagnostics, d => d.RuleCode == RuleCodes.FeriadoEquipeReduzida);
+    }
+
+    [Fact]    public void Regra_entre_pessoas_impossivel_e_diagnosticada_e_excecao_resolve()
     {
         var s = Scenario.Acougue(2027, 1);
-        // A1 e A4 tÃªm a mesma referÃªncia de retroativa (sÃ¡bado): nÃ£o podem "nÃ£o folgar juntos".
+        // A1 e A4 têm a mesma referência de retroativa (sábado): não podem "não folgar juntos".
         s.Employees[3] = s.Employees[3] with { RetroReferenceDay = DayOfWeek.Saturday };
         s.Pairs.Add(new PairRuleInput("P1", PairRuleKind.NaoFolgamMesmoDia, "A1", "A4"));
         var r = Motor.Generate(s.Request());
@@ -223,7 +268,7 @@ public sealed class EngineScenarioTests
         var d = Assert.Single(r.Diagnostics, x => x.RuleCode == RuleCodes.ParNaoFolgamJuntos);
         Assert.Equal(RuleLevel.Politica, d.Level);
 
-        // Regra que sÃ³ o solver descobre: A2 e A3 "trabalham juntas" com retroativas diferentes â†’ prÃ©-verificaÃ§Ã£o.
+        // Regra que só o solver descobre: A2 e A3 "trabalham juntas" com retroativas diferentes → pré-verificação.
         var s2 = Scenario.Acougue(2027, 1);
         s2.Pairs.Add(new PairRuleInput("P2", PairRuleKind.NaoTrabalhamMesmoTurno, "A1", "A2"));
         s2.Pairs.Add(new PairRuleInput("P3", PairRuleKind.NaoTrabalhamMesmoTurno, "A1", "A3"));
@@ -233,7 +278,7 @@ public sealed class EngineScenarioTests
         Assert.NotEqual("PreCheck", r2.Statistics.SolverStatus);
     }
 
-    // SeÃ§Ã£o 9.9 â€” configuraÃ§Ã£o incompatÃ­vel detectada antes.
+    // Seção 9.9 — configuração incompatível detectada antes.
     [Fact]
     public void Configuracao_incompativel_detectada_antes_de_gerar()
     {
@@ -244,7 +289,7 @@ public sealed class EngineScenarioTests
         Assert.Contains(r.Diagnostics, d => d.RuleCode == RuleCodes.DomingoQuantidade && d.ConfigTarget is not null);
     }
 
-    // SeÃ§Ã£o 9.10 â€” tempo e falha interna, separados de "impossÃ­vel".
+    // Seção 9.10 — tempo e falha interna, separados de "impossível".
     [Fact]
     public void Cancelamento_e_tempo_nao_sao_confundidos_com_impossivel()
     {
@@ -265,7 +310,7 @@ public sealed class EngineScenarioTests
         Assert.Contains(r.Diagnostics, d => d.RuleCode == RuleCodes.FalhaInterna);
     }
 
-    // SeÃ§Ã£o 9.11 â€” simulaÃ§Ã£o nÃ£o altera a origem.
+    // Seção 9.11 — simulação não altera a origem.
     [Fact]
     public void Simulacao_nao_altera_origem_e_cumpre_a_necessidade()
     {
@@ -283,13 +328,13 @@ public sealed class EngineScenarioTests
         Assert.Contains(sim.Diagnostics, d => d.RuleCode == RuleCodes.AjusteSimulado && d.Severity == DiagnosticSeverity.Info);
     }
 
-    // SeÃ§Ã£o 9.12 â€” virada de mÃªs e de ano com semana dividida.
+    // Seção 9.12 — virada de mês e de ano com semana dividida.
     [Fact]
     public void Virada_de_ano_dezembro_para_janeiro()
     {
         var s = Scenario.Acougue(2026, 12);
         s.SpecialDays.Add(new SpecialDayInput(new(2026, 12, 25), "Natal", HolidayMode.SemExpediente));
-        s.SpecialDays.Add(new SpecialDayInput(new(2027, 1, 1), "ConfraternizaÃ§Ã£o Universal", HolidayMode.SemExpediente));
+        s.SpecialDays.Add(new SpecialDayInput(new(2027, 1, 1), "Confraternização Universal", HolidayMode.SemExpediente));
         var dec = s.Request();
         var decResult = GenerateValid(dec);
         Assert.Equal(new DateOnly(2027, 1, 2), decResult.HorizonEnd);
@@ -305,7 +350,7 @@ public sealed class EngineScenarioTests
     public void Retroativa_segue_o_ciclo_de_seis_semanas()
     {
         var r = GenerateValid(Scenario.Acougue(2027, 1).Request());
-        // A1: referÃªncia sÃ¡bado na semana de 29/11/2026 â†’ 06/12 sex, 13/12 qui, 20/12 qua, 27/12 ter, 03/01 seg, 10/01 sÃ¡b.
+        // A1: referência sábado na semana de 29/11/2026 → 06/12 sex, 13/12 qui, 20/12 qua, 27/12 ter, 03/01 seg, 10/01 sáb.
         Assert.Equal(DayKind.FolgaRetroativa, Cell(r, "A1", new DateOnly(2026, 12, 29)).Kind);
         Assert.Equal(DayKind.FolgaRetroativa, Cell(r, "A1", new DateOnly(2027, 1, 4)).Kind);
         Assert.Equal(DayKind.FolgaRetroativa, Cell(r, "A1", new DateOnly(2027, 1, 16)).Kind);

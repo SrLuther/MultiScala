@@ -115,7 +115,8 @@ internal sealed class SectorModel
             foreach (var w in _p.Horizon.WeekStarts())
             {
                 var t = _p.Target(e.Id, w);
-                var open = Enumerable.Range(0, 7).Select(i => w.AddDays(i)).Where(d => HasVar(e, d)).ToList();
+                // Dias de feriado reduzido com descanso a mais ficam fora da contagem (seção 4.1).
+                var open = Enumerable.Range(0, 7).Select(i => w.AddDays(i)).Where(d => HasVar(e, d) && !_p.IsExtraRestHoliday(e, d)).ToList();
                 var lit = Guard(RuleCodes.Semana5x2, $"{e.Name} precisa de {t.RestsRequired} folga(s) na semana de {Text.D(w)} ({t.Explanation}).", e.Id, w);
                 _m.Add(Sum(open.Select(d => W(e, d))) == open.Count - t.RestsRequired).OnlyEnforceIf(lit);
                 if (t.RestsRequired > 0 && HasVar(e, t.RetroDate))
@@ -277,7 +278,7 @@ internal sealed class SectorModel
         foreach (var pin in _p.Pins.Values)
         {
             if (!_p.Employees.TryGetValue(pin.EmployeeId, out var e) || e.SectorId != _s.Id || !HasVar(e, pin.Date)) continue;
-            if (pin.Kind is not (DayKind.Trabalho or DayKind.Folga or DayKind.FolgaRetroativa)) continue;
+            if (pin.Kind is not (DayKind.Trabalho or DayKind.Folga or DayKind.FolgaRetroativa or DayKind.FolgaFeriado)) continue;
             var work = pin.Kind == DayKind.Trabalho;
             var g = Guard(RuleCodes.AlteracaoAdmin, $"Sua alteração: {e.Name} {(work ? "trabalha" : "folga")} em {Text.DD(pin.Date)}.", e.Id, pin.Date,
                 "Desfaça ou mude esta alteração.", "gerar");
@@ -409,7 +410,8 @@ internal sealed class SectorModel
                 else
                 {
                     var t = _p.Target(e.Id, RetroCycle.WeekStart(d));
-                    var kind = t.RetroDate == d && t.RestsRequired > 0 ? DayKind.FolgaRetroativa : DayKind.Folga;
+                    var kind = t.RetroDate == d && t.RestsRequired > 0 ? DayKind.FolgaRetroativa
+                        : _p.IsExtraRestHoliday(e, d) ? DayKind.FolgaFeriado : DayKind.Folga;
                     if (AuthorizedTouches(e.Id, d)) flags |= CellFlags.ExcecaoAutorizada;
                     cells.Add(new(e.Id, d, kind, null, flags));
                 }
@@ -428,38 +430,84 @@ internal sealed class SectorModel
     private List<Diagnostic> Explain(CpSolver first, SolveOptions options)
     {
         var budget = Stopwatch.StartNew();
-        var core = first.SufficientAssumptionsForInfeasibility().ToList();
-        if (core.Count == 0 && options.ExplainInfeasibility)
-        {
-            var single = new CpSolver { StringParameters = Params(Math.Max(2, options.TimeLimitSeconds), 1, options.RandomSeed) };
-            if (single.Solve(_m) == CpSolverStatus.Infeasible) core = single.SufficientAssumptionsForInfeasibility().ToList();
-        }
         var byIndex = _guards.ToDictionary(g => g.Literal.GetIndex());
-        var set = core.Where(byIndex.ContainsKey).Select(i => byIndex[i]).ToList();
+        List<Guard> ToGuards(IEnumerable<int> idx) => idx.Where(byIndex.ContainsKey).Select(i => byIndex[i]).Distinct().ToList();
 
-        // Redução por remoção (não garante conjunto mínimo; limite de tempo).
+        var set = ToGuards(first.SufficientAssumptionsForInfeasibility());
+        // Núcleo de um único trabalhador costuma ser bem menor.
+        var single = new CpSolver { StringParameters = Params(Math.Max(2, Math.Min(5, options.TimeLimitSeconds)), 1, options.RandomSeed) };
+        if (single.Solve(_m) == CpSolverStatus.Infeasible)
+        {
+            var c = ToGuards(single.SufficientAssumptionsForInfeasibility());
+            if (c.Count > 0 && (set.Count == 0 || c.Count < set.Count)) set = c;
+        }
+
+        CpSolverStatus Check(IEnumerable<Guard> assumed, int seconds)
+        {
+            _m.ClearAssumptions();
+            _m.AddAssumptions(assumed.Select(x => (ILiteral)x.Literal));
+            var s = new CpSolver { StringParameters = Params(seconds, 8, options.RandomSeed) };
+            return s.Solve(_m);
+        }
+
+        // 1. Diagnóstico por política: quais regras de nível 2, se flexibilizadas, permitiriam a escala.
+        var culprits = new List<string>();
+        if (options.ExplainInfeasibility)
+            foreach (var code in _guards.Select(g => g.Code).Distinct().Where(c => RuleCatalog.LevelOf(c) == RuleLevel.Politica))
+            {
+                if (budget.Elapsed.TotalSeconds > 20) break;
+                var st = Check(_guards.Where(g => g.Code != code), 3);
+                if (st is CpSolverStatus.Optimal or CpSolverStatus.Feasible) culprits.Add(code);
+            }
+
+        // 2. Redução do conjunto por remoção em blocos (não garante conjunto mínimo; limite de tempo).
         if (options.ExplainInfeasibility && set.Count > 1)
         {
-            foreach (var g in set.ToList())
+            var chunk = Math.Max(1, set.Count / 2);
+            var i = 0;
+            while (budget.Elapsed.TotalSeconds < 25 && set.Count > 1)
             {
-                if (budget.Elapsed.TotalSeconds > 8 || set.Count <= 1) break;
-                var trial = set.Where(x => x != g).ToList();
-                _m.ClearAssumptions();
-                _m.AddAssumptions(trial.Select(x => (ILiteral)x.Literal));
-                var s = new CpSolver { StringParameters = Params(2, 1, options.RandomSeed) };
-                if (s.Solve(_m) == CpSolverStatus.Infeasible) set = trial;
+                if (i >= set.Count)
+                {
+                    if (chunk == 1) break;
+                    chunk = Math.Max(1, chunk / 2); i = 0; continue;
+                }
+                var removed = set.Skip(i).Take(chunk).ToHashSet();
+                var trial = set.Where(g => !removed.Contains(g)).ToList();
+                if (Check(trial, 2) == CpSolverStatus.Infeasible) set = trial; else i += chunk;
             }
         }
+        _m.ClearAssumptions();
 
-        var diags = new List<Diagnostic>
+        var diags = new List<Diagnostic>();
+        if (culprits.Count > 0)
         {
-            new(DiagnosticSeverity.Erro, RuleCodes.Configuracao, RuleLevel.Sistema,
-                set.Count == 0
-                    ? $"Setor {_s.Name}: não existe escala que cumpra todas as regras ao mesmo tempo."
-                    : $"Setor {_s.Name}: não existe escala que cumpra todas as regras ao mesmo tempo. Regras envolvidas no conflito (não necessariamente a causa única):",
-                SectorId: _s.Id, ConfigTarget: "gerar")
-        };
-        foreach (var g in set.OrderBy(g => RuleCatalog.LevelOf(g.Code)).ThenBy(g => g.Date))
+            var names = string.Join(" ou ", culprits.Select(c => $"\"{RuleCatalog.Find(c)!.Title}\""));
+            diags.Add(new(DiagnosticSeverity.Erro, RuleCodes.Configuracao, RuleLevel.Politica,
+                $"Setor {_s.Name}: não existe escala que cumpra todas as regras ao mesmo tempo. A escala seria possível flexibilizando a política {names}. Os pontos de conflito estão abaixo.",
+                SectorId: _s.Id, Suggestion: "Ajuste a configuração indicada ou autorize uma exceção pontual nos dias listados.", ConfigTarget: RuleCatalog.Find(culprits[0])!.ConfigTarget));
+        }
+        else
+            diags.Add(new(DiagnosticSeverity.Erro, RuleCodes.Configuracao, RuleLevel.Sistema,
+                $"Setor {_s.Name}: não existe escala que cumpra as regras do sistema com estas pessoas, ausências e quantidades. Regras envolvidas no conflito (não necessariamente a causa única):",
+                SectorId: _s.Id, Suggestion: "Revise quantidades por domingo, coberturas mínimas, ausências e alterações fixadas.", ConfigTarget: "setores"));
+
+        // Ocorrências: primeiro as das políticas culpadas, depois as demais políticas, por último as do sistema.
+        const int shown = 12;
+        var ordered = set
+            .OrderByDescending(g => culprits.Contains(g.Code))
+            .ThenByDescending(g => RuleCatalog.LevelOf(g.Code))
+            .ThenBy(g => g.Code == RuleCodes.Semana5x2 || g.Code == RuleCodes.CoberturaSetor)
+            .ThenBy(g => g.Date).ToList();
+        foreach (var code in culprits.Where(c => ordered.All(g => g.Code != c)))
+        {
+            var sample = _guards.FirstOrDefault(g => g.Code == code);
+            if (sample is not null) ordered.Insert(0, sample);
+        }
+        if (ordered.Count > shown)
+            diags.Add(new(DiagnosticSeverity.Info, RuleCodes.Configuracao, RuleLevel.Sistema,
+                $"Mais {ordered.Count - shown} regra(s) também participam do conflito (folgas semanais, retroativas e quantidade de domingo das mesmas semanas).", SectorId: _s.Id));
+        foreach (var g in ordered.Take(shown))
         {
             var level = RuleCatalog.LevelOf(g.Code);
             var suggestion = g.Suggestion ?? (level == RuleLevel.Politica

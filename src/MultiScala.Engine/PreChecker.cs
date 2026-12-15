@@ -32,6 +32,21 @@ internal static class PreChecker
                     if (canWork.Count < q)
                         list.Add(Error(RuleCodes.DomingoQuantidade, $"O setor {s.Name} precisa de {q} pessoa(s) no domingo {Text.D(d)}, mas só {canWork.Count} pode(m) trabalhar (as demais estão ausentes ou de folga fixada).",
                             date: d, sector: s.Id, suggestion: "Reduza a quantidade daquele domingo (feriado com equipe reduzida), revise as ausências ou desfaça uma folga fixada.", target: "setores"));
+                    // Quem não pode folgar no domingo: a semana só admite a retroativa (ou nenhuma folga).
+                    var forced = open.Where(e =>
+                    {
+                        var t = p.Target(e.Id, d);
+                        return t.RestsRequired == 0 || (t.RestsRequired == 1 && p.IsOpen(e, t.RetroDate));
+                    }).ToList();
+                    if (forced.Count > q)
+                        list.Add(Error(RuleCodes.Semana5x2,
+                            $"No domingo {Text.D(d)}, {forced.Count} pessoa(s) do setor {s.Name} só têm direito à folga retroativa nessa semana ({string.Join(", ", forced.Select(e => e.Name))}) e por isso precisariam trabalhar no domingo, mas o domingo admite exatamente {q}. " +
+                            p.Target(forced[0].Id, d).Explanation + ".",
+                            date: d, sector: s.Id,
+                            suggestion: p.Request.Policies.ClosedDayIsExtraRest
+                                ? "Revise as ausências da semana ou a quantidade daquele domingo."
+                                : "Ligue a política \"Feriado sem expediente é descanso a mais\" ou ajuste a quantidade daquele domingo.",
+                            target: p.Request.Policies.ClosedDayIsExtraRest ? "setores" : "politicas"));
                     if (pinnedWork > q)
                         list.Add(Error(RuleCodes.DomingoQuantidade, $"No domingo {Text.D(d)} o setor {s.Name} admite exatamente {q} pessoa(s), mas {pinnedWork} foram fixadas para trabalhar. A alteração não pode ser aceita.",
                             date: d, sector: s.Id, suggestion: "Tire alguém do domingo antes de colocar outra pessoa.", target: "gerar"));

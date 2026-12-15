@@ -1,11 +1,11 @@
-﻿using MultiScala.Engine;
+using MultiScala.Engine;
 using MultiScala.Scheduling;
 using MultiScala.Validation;
 using Xunit;
 
 namespace MultiScala.Engine.Tests;
 
-/// <summary>Construtor de cenÃ¡rios sintÃ©ticos. Nada aqui Ã© dado real de colaboradores.</summary>
+/// <summary>Construtor de cenários sintéticos. Nada aqui é dado real de colaboradores.</summary>
 internal sealed class Scenario
 {
     public static readonly DateOnly RefWeek = new(2026, 11, 29); // domingo
@@ -22,16 +22,16 @@ internal sealed class Scenario
     public List<SectorContinuity> SectorContinuity { get; } = [];
     public List<EmployeeContinuity> EmployeeContinuity { get; } = [];
     public PolicySettings Policies { get; set; } = new(MaxConsecutiveWorkDays: 6);
-    public int TimeLimit { get; set; } = 20;
+    public int TimeLimit { get; set; } = 10;
 
     public ScheduleRequest Request() => new(Year, Month, Sectors, Employees, Absences, SpecialDays, Policies, Pairs,
         Fixed, [], [], Exceptions, new ContinuityState(SectorContinuity, EmployeeContinuity), new SolveOptions(TimeLimit));
 
-    /// <summary>AÃ§ougue: 6 pessoas, 3 abertura / 3 fechamento (mÃ­nimo 2 cada), 3 por domingo, 2 equipes dominicais.</summary>
+    /// <summary>Açougue: 6 pessoas, 3 abertura / 3 fechamento (mínimo 2 cada), 3 por domingo, 2 equipes dominicais.</summary>
     public static Scenario Acougue(int year = 2027, int month = 1)
     {
         var s = new Scenario { Year = year, Month = month };
-        s.Sectors.Add(new SectorInput("ACO", "AÃ§ougue",
+        s.Sectors.Add(new SectorInput("ACO", "Açougue",
             [new("ABE", "Abertura", 2), new("FEC", "Fechamento", 2)],
             [new("G1", "Grupo 1", "ABE"), new("G2", "Grupo 2", "FEC")],
             [new("EA", "Equipe A", 1), new("EB", "Equipe B", 2)],
@@ -39,11 +39,11 @@ internal sealed class Scenario
         DayOfWeek[] refs = [DayOfWeek.Saturday, DayOfWeek.Thursday, DayOfWeek.Tuesday, DayOfWeek.Friday, DayOfWeek.Wednesday, DayOfWeek.Monday];
         string[] teams = ["EA", "EA", "EB", "EA", "EB", "EB"];
         for (var i = 0; i < 6; i++)
-            s.Employees.Add(new EmployeeInput($"A{i + 1}", $"Pessoa A{i + 1}", "ACO", i < 3 ? "G1" : "G2", teams[i], RefWeek, refs[i], i == 0 ? "AÃ§ougueiro" : null));
+            s.Employees.Add(new EmployeeInput($"A{i + 1}", $"Pessoa A{i + 1}", "ACO", i < 3 ? "G1" : "G2", teams[i], RefWeek, refs[i], i == 0 ? "Açougueiro" : null));
         return s;
     }
 
-    /// <summary>Setor genÃ©rico com N turnos, cada um com <paramref name="perShift"/> pessoas e equipes dominicais.</summary>
+    /// <summary>Setor genérico com N turnos, cada um com <paramref name="perShift"/> pessoas e equipes dominicais.</summary>
     public static Scenario Generic(string id, int[] perShift, int[] minCoverage, int sunday, int teams, int year = 2027, int month = 1)
     {
         var s = new Scenario { Year = year, Month = month };
@@ -79,18 +79,18 @@ internal static class Check
     public static void AssertValid(ScheduleRequest request, ScheduleResult result)
     {
         Assert.True(result.Status == ResultStatus.Solucionado,
-            $"Esperava soluÃ§Ã£o; veio {result.Status}: " + string.Join(" | ", result.Diagnostics.Select(d => $"[{d.RuleCode}] {d.Message}")));
+            $"Esperava solução; veio {result.Status}: " + string.Join(" | ", result.Diagnostics.Select(d => $"[{d.RuleCode}] {d.Message}")));
         var report = ScheduleValidator.Validate(request, result.Cells);
         Assert.True(report.IsValid, "Validador independente reprovou: " + string.Join(" | ", report.Violations.Where(v => !v.Authorized).Take(15).Select(v => $"[{v.RuleCode}] {v.Message}")));
     }
 
-    /// <summary>Monta o pedido do mÃªs seguinte com continuidade explÃ­cita derivada da escala gerada.</summary>
+    /// <summary>Monta o pedido do mês seguinte com continuidade explícita derivada da escala gerada.</summary>
     public static ScheduleRequest NextMonth(ScheduleRequest prev, ScheduleResult result, Func<IReadOnlyList<GroupInput>, string, IReadOnlyList<GroupInput>>? rotate = null)
     {
         var next = prev.Month == 12 ? (prev.Year + 1, 1) : (prev.Year, prev.Month + 1);
         var h = ScheduleHorizon.For(next.Item1, next.Item2);
         var firstOfMonth = new DateOnly(next.Item1, next.Item2, 1);
-        // A semana dividida: os dias do mÃªs anterior jÃ¡ publicados entram fixos.
+        // A semana dividida: os dias do mês anterior já publicados entram fixos.
         var fixedPrefix = result.Cells.Where(c => c.Date >= h.Start && c.Date < firstOfMonth && c.Kind is DayKind.Trabalho or DayKind.Folga or DayKind.FolgaRetroativa)
             .Select(c => new CellAssignment(c.EmployeeId, c.Date, c.Kind)).ToList();
         var before = result.Cells.Where(c => c.Date < h.Start).ToList();

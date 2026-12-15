@@ -150,6 +150,7 @@ public sealed class SchedulingEngine
         DayKind.Folga => "folga",
         DayKind.FolgaRetroativa => "folga retroativa",
         DayKind.Fechado => "sem expediente",
+        DayKind.FolgaFeriado => "folga do feriado",
         _ => "ausência"
     };
 }

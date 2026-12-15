@@ -3,7 +3,11 @@ namespace MultiScala.Scheduling;
 // Contrato fixo entre motor, validador e integração. Regras: docs/motor/REGRAS_FORMAIS.md.
 // Nenhuma dependência de banco, HTTP ou interface.
 
-public enum DayKind { Trabalho, Folga, FolgaRetroativa, Fechado, Ausencia }
+/// <summary>
+/// FolgaFeriado: quem não trabalha num feriado com equipe reduzida (segunda a sábado) com a política
+/// "feriado é descanso a mais" ligada — descanso extra, não conta nas folgas da semana.
+/// </summary>
+public enum DayKind { Trabalho, Folga, FolgaRetroativa, Fechado, Ausencia, FolgaFeriado }
 
 public enum AbsenceKind { Ferias, Licenca, Afastamento, AusenciaEspecial }
 

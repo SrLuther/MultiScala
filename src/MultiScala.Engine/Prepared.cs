@@ -251,6 +251,17 @@ internal sealed class Prepared
         return map;
     }
 
-    public bool PinnedRest(string emp, DateOnly d) => Pins.TryGetValue((emp, d), out var p) && p.Kind is DayKind.Folga or DayKind.FolgaRetroativa;
+    /// <summary>
+    /// Feriado com equipe reduzida (seg–sáb) em que, com a política ligada, não trabalhar é descanso a mais
+    /// (FolgaFeriado), fora da contagem de folgas da semana. Não vale no dia da retroativa (seção 4.1).
+    /// </summary>
+    public bool IsExtraRestHoliday(EmployeeInput e, DateOnly d)
+    {
+        if (!Request.Policies.ClosedDayIsExtraRest || d.DayOfWeek == DayOfWeek.Sunday || !IsOpen(e, d) || ReducedHeadcount(e.SectorId, d) is null) return false;
+        var t = Target(e.Id, RetroCycle.WeekStart(d));
+        return !(t.RetroDate == d && t.RestsRequired > 0);
+    }
+
+    public bool PinnedRest(string emp, DateOnly d) => Pins.TryGetValue((emp, d), out var p) && p.Kind is DayKind.Folga or DayKind.FolgaRetroativa or DayKind.FolgaFeriado;
     public bool PinnedWork(string emp, DateOnly d) => Pins.TryGetValue((emp, d), out var p) && p.Kind == DayKind.Trabalho;
 }
