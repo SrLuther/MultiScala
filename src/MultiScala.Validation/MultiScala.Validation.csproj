@@ -1,0 +1,13 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>MultiScala.Validation</RootNamespace>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Independente do motor: referencia somente os contratos. -->
+    <ProjectReference Include="..\MultiScala.Scheduling.Contracts\MultiScala.Scheduling.Contracts.csproj" />
+  </ItemGroup>
+</Project>
