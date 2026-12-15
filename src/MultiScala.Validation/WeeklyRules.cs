@@ -60,6 +60,8 @@ internal static class WeeklyRules
                     $"{e.Name} tem {rests} folga(s) na semana de {ValidationContext.FmtPlain(w)} a {ValidationContext.FmtPlain(w.AddDays(6))}, mas o regime 5×2 exige {target} (dias abertos: {open.Count}, fechados: {closed.Count}, ausentes: {absent.Count}).",
                     e.Id, w, e.SectorId);
 
+            CheckHolidayRest(ctx, e, open, retro, target, w);
+
             if (open.Contains(retro) && target >= 1)
             {
                 var kind = ctx.Cell(e.Id, retro)!.Kind;
@@ -79,6 +81,27 @@ internal static class WeeklyRules
                         $"{e.Name} tem folga retroativa em {ValidationContext.Fmt(d)}, mas nessa semana não há folga retroativa (a data {ValidationContext.Fmt(retro)} não é um dia aberto ou a semana não tem folgas a distribuir).",
                         e.Id, d, e.SectorId);
             }
+        }
+    }
+
+    /// <summary>Seção 4.1: FolgaFeriado só existe em feriado de equipe reduzida (segunda a sábado) com ClosedDayIsExtraRest ligada,
+    /// e quem não trabalha nesses dias (exceto na retroativa exigida) recebe FolgaFeriado, não Folga comum.</summary>
+    private static void CheckHolidayRest(ValidationContext ctx, EmployeeInput e, List<DateOnly> open, DateOnly retro, int target, DateOnly week)
+    {
+        foreach (var d in open)
+        {
+            var kind = ctx.Cell(e.Id, d)!.Kind;
+            var isHoliday = d.DayOfWeek != DayOfWeek.Sunday && ctx.ReducedDay(e.SectorId, d) is not null;
+            var extraRest = ctx.Policies.ClosedDayIsExtraRest && isHoliday && (d != retro || target == 0);
+
+            if (kind == DayKind.FolgaFeriado && !extraRest)
+                ctx.Add(RuleCodes.Semana5x2,
+                    $"{e.Name} tem 'folga de feriado' em {ValidationContext.Fmt(d)}, mas isso só vale em feriado de equipe reduzida de segunda a sábado, com a política de descanso a mais ligada, e fora do dia da folga retroativa.",
+                    e.Id, week, e.SectorId);
+            else if (kind == DayKind.Folga && extraRest)
+                ctx.Add(RuleCodes.Semana5x2,
+                    $"{e.Name} não trabalha no feriado de equipe reduzida de {ValidationContext.Fmt(d)}; esse dia deveria ser 'folga de feriado' (descanso a mais), e não uma folga comum que conta entre as duas da semana.",
+                    e.Id, week, e.SectorId);
         }
     }
 
