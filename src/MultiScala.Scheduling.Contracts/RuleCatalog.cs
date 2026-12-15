@@ -65,5 +65,6 @@ public static class RuleCatalog
 
     public static RuleLevel LevelOf(string code) => Rules.TryGetValue(code, out var r) ? r.Level : RuleLevel.Politica;
 
-    public static bool IsAuthorizable(string code) => LevelOf(code) == RuleLevel.Politica;
+    /// <summary>Só regras de nível 2 do catálogo admitem exceção; códigos de diagnóstico (CONFIGURACAO etc.) não.</summary>
+    public static bool IsAuthorizable(string code) => Rules.TryGetValue(code, out var r) && r.Level == RuleLevel.Politica;
 }

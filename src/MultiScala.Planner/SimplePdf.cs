@@ -159,6 +159,7 @@ internal static class CellText
             case DayKind.Folga: return "F";
             case DayKind.FolgaRetroativa: return "R";
             case DayKind.Fechado: return "X";
+            case DayKind.FolgaFeriado: return "FF";
             default:
                 var a = employeeAbsences.FirstOrDefault(x => c.Date >= x.Start && c.Date <= x.End);
                 return a?.Kind switch { AbsenceKind.Ferias => "FER", AbsenceKind.Licenca => "LIC", AbsenceKind.Afastamento => "AFA", _ => "AUS" };

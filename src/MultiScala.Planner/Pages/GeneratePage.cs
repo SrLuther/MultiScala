@@ -11,7 +11,7 @@ internal sealed record DiagItem(DiagnosticSeverity Severity, string RuleCode, Ru
 
 internal sealed class GeneratePage : PageBase
 {
-    private const int DefaultTimeLimit = 20;
+    private const int DefaultTimeLimit = 10; // por setor (meta proposta; pendência 12.3)
 
     private readonly Button _generate, _retry, _simulate, _validate, _publish, _pdf, _reopen, _cancel;
     private readonly ProgressBar _progress = new() { Style = ProgressBarStyle.Marquee, Width = 120, Visible = false, MarqueeAnimationSpeed = 30, Margin = new Padding(8, 8, 0, 0) };
@@ -116,7 +116,7 @@ internal sealed class GeneratePage : PageBase
             if (border is { } b) l.ForeColor = Color.Black;
             return l;
         }
-        p.Controls.AddRange([Item("T·M trabalho (letra = turno)", Color.White), Item("F folga", FolgaColor), Item("R folga retroativa", RetroColor), Item("X fechado", FechadoColor),
+        p.Controls.AddRange([Item("T·M trabalho (letra = turno)", Color.White), Item("F folga", FolgaColor), Item("R folga retroativa", RetroColor), Item("X fechado", FechadoColor), Item("FF folga do feriado (descanso a mais)", FeriadoColor),
             Item("FER/LIC/AFA/AUS ausência", AusenciaColor), Item("domingo trabalhado", SundayColor), Item("dia de outro mês", OutColor),
             Item("contorno azul: fixada por você", Color.White, Color.RoyalBlue), Item("contorno laranja: exceção autorizada", Color.White, Color.DarkOrange),
             Item("contorno roxo: domingo extra de cobertura", Color.White, Color.Purple), Item("amarelo: mudou agora", Color.Yellow)]);
@@ -127,6 +127,7 @@ internal sealed class GeneratePage : PageBase
     private static readonly Color RetroColor = Color.FromArgb(178, 223, 219);
     private static readonly Color FechadoColor = Color.FromArgb(166, 166, 166);
     private static readonly Color AusenciaColor = Color.FromArgb(248, 203, 173);
+    private static readonly Color FeriadoColor = Color.FromArgb(214, 200, 240);
     private static readonly Color SundayColor = Color.FromArgb(255, 245, 200);
     private static readonly Color OutColor = Color.FromArgb(226, 226, 226);
 
@@ -236,6 +237,7 @@ internal sealed class GeneratePage : PageBase
                         DayKind.FolgaRetroativa => RetroColor,
                         DayKind.Fechado => FechadoColor,
                         DayKind.Ausencia => AusenciaColor,
+                        DayKind.FolgaFeriado => FeriadoColor,
                         _ => d.DayOfWeek == DayOfWeek.Sunday ? SundayColor : Color.White
                     };
                     if (!horizon.InMonth(d)) back = Blend(back, OutColor);
@@ -357,7 +359,7 @@ internal sealed class GeneratePage : PageBase
 
     private static string KindName(DayKind? k) => k switch
     {
-        DayKind.Trabalho => "trabalho", DayKind.Folga => "folga", DayKind.FolgaRetroativa => "folga retroativa", DayKind.Fechado => "fechado", DayKind.Ausencia => "ausência", _ => "(vazio)"
+        DayKind.Trabalho => "trabalho", DayKind.Folga => "folga", DayKind.FolgaRetroativa => "folga retroativa", DayKind.Fechado => "fechado", DayKind.Ausencia => "ausência", DayKind.FolgaFeriado => "folga do feriado", _ => "(vazio)"
     };
 
     private string DescribeChanges(List<Change> changes, string title)
