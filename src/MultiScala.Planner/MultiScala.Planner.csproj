@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>MultiScala.Planner</AssemblyName>
+    <RootNamespace>MultiScala.Planner</RootNamespace>
+    <PlatformTarget>x64</PlatformTarget>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Controles feitos em código (sem designer): o aviso de serialização do designer não se aplica. -->
+    <NoWarn>$(NoWarn);WFO1000</NoWarn>
+    <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
+    <ApplicationDefaultFont>Segoe UI, 9.5pt</ApplicationDefaultFont>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MultiScala.Data\MultiScala.Data.csproj" />
+    <ProjectReference Include="..\MultiScala.Engine\MultiScala.Engine.csproj" />
+    <ProjectReference Include="..\MultiScala.Validation\MultiScala.Validation.csproj" />
+    <ProjectReference Include="..\MultiScala.Scheduling.Contracts\MultiScala.Scheduling.Contracts.csproj" />
+  </ItemGroup>
+</Project>

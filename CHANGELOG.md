@@ -2,6 +2,12 @@
 
 Este arquivo registra mudanÃ§as reais; funcionalidades planejadas ou dependentes de ambiente permanecem em pendÃªncias. A versÃ£o segue SemVer e sua Ãºnica fonte Ã© [`Directory.Build.props`](./Directory.Build.props).
 
+## [Não lançado] - Reconstrução do motor (prévia)
+
+### Adicionado
+- `MultiScala.Data`: banco novo (esquema v1, `%LOCALAPPDATA%\MultiScala\v2\multiscala-v2.db`), auditoria administrativa, backup verificado com `integrity_check` e `ScheduleRequestBuilder` (continuidade a partir da escala publicada do mês anterior). Testes em `tests/MultiScala.Data.Tests`.
+- `MultiScala.Planner`: aplicativo de avaliação (WinForms) com painel de pendências, regras do sistema, políticas, cadastros, turnos/grupos e geração de escala. Depende do motor e do validador, ainda em construção: fluxos que os chamam não foram validados de ponta a ponta.
+
 ## [0.4.0-dev] - 2026-12-15
 
 ### Adicionado
