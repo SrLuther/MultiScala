@@ -23,3 +23,6 @@ publish/
 .env.*
 !.env.example
 appsettings.Local.json
+
+# worktrees de agentes
+.claude/worktrees/
