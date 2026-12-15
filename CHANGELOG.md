@@ -2,6 +2,20 @@
 
 Este arquivo registra mudanças reais; funcionalidades planejadas ou dependentes de ambiente permanecem em pendências. A versão segue SemVer e sua única fonte é [`Directory.Build.props`](./Directory.Build.props).
 
+## [0.5.0-dev.2] - 2026-12-15 — Dias seguidos: preferido e máximo
+
+### Alterado
+- Política de dias seguidos de trabalho passa a ter dois valores: **preferido** (padrão 6) e **máximo** (padrão 7, limite rígido). O motor só passa do preferido quando não há outra forma de fechar a escala — caso típico: virada da folga retroativa de segunda para sábado — e avisa cada sequência acima do preferido (`DIAS_SEGUIDOS_ACIMA_PREFERIDO`, nível 3, não bloqueia a publicação). Especificação: `docs/motor/REGRAS_FORMAIS.md` §8 e §13.
+- Aba "Políticas da empresa": campos "Preferir no máximo N dias seguidos" e "Nunca passar de N dias seguidos".
+
+### Corrigido
+- Botões "Ir para a aba" do Painel de pendências com o texto cortado.
+- Feriado nacional duplicado (dados de exemplo gravavam o feriado com origem diferente da aba de políticas); o pedido ao motor também descarta dias especiais repetidos.
+- Dados de exemplo criavam as duas equipes de domingo com a mesma ordem.
+
+### Testes
+- Motor 30/30 (3 novos: virada da retroativa impossível com limite 6, fecha com preferido 6/máximo 7 e avisa; cenário folgado não passa do preferido), validador 96/96, dados 19/19, integração 2/2.
+
 ## [0.5.0-dev.1] - 2026-12-15 — Reconstrução do motor (prévia de avaliação)
 
 Versão de desenvolvimento, **não é release**. O sistema antigo (`MultiScala.exe` + `MultiScala.Server.exe`) continua no repositório sem alterações funcionais; a prévia nova é o `MultiScala.Planner.exe`.

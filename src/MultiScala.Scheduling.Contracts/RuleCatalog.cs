@@ -25,6 +25,9 @@ public static class RuleCodes
     public const string AlteracaoAdmin = "ALTERACAO_ADMIN";
     public const string AjusteSimulado = "AJUSTE_SIMULADO";
 
+    // Nível 3 — preferências (o motor procura cumprir; não impedem a escala)
+    public const string DiasSeguidosAcimaPreferido = "DIAS_SEGUIDOS_ACIMA_PREFERIDO";
+
     // Diagnósticos que não são regras
     public const string Configuracao = "CONFIGURACAO";
     public const string TempoEsgotado = "TEMPO_ESGOTADO";
@@ -57,6 +60,7 @@ public static class RuleCatalog
         new RuleInfo(RuleCodes.FeriasSimultaneas, RuleLevel.Politica, "Férias simultâneas", "O setor não tem mais pessoas de férias ao mesmo tempo do que o limite.", "setores"),
         new RuleInfo(RuleCodes.AlteracaoAdmin, RuleLevel.Politica, "Alteração do administrador", "Uma célula alterada pelo administrador é uma ordem e é mantida.", "gerar"),
         new RuleInfo(RuleCodes.AjusteSimulado, RuleLevel.Politica, "Ajuste simulado", "Quantidade exata pedida na simulação para o setor naquele dia.", "gerar"),
+        new RuleInfo(RuleCodes.DiasSeguidosAcimaPreferido, RuleLevel.Preferencia, "Dias seguidos acima do preferido", "O motor evita passar do número preferido de dias seguidos; só passa (até o limite máximo) quando não há outra forma de fechar a escala, e avisa.", "politicas"),
     }.ToDictionary(r => r.Code);
 
     public static IReadOnlyCollection<RuleInfo> All => Rules.Values;

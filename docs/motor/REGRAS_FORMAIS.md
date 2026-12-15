@@ -143,6 +143,11 @@ sábado que não é `EquipeReduzida`. Para cada turno `t`: `a_t` = colaboradores
 Com `MaxConsecutiveWorkDays = M`: não existe sequência de mais de `M` dias seguidos de `Trabalho`,
 contando `EmployeeContinuity.ConsecutiveWorkDaysBeforeStart` imediatamente antes do horizonte.
 
+`PreferredConsecutiveWorkDays = P` (opcional, `P < M`) **não** é regra: é a preferência da seção 13.
+Padrão da empresa definido em 15/12/2026: preferido 6, máximo 7. O caso típico de 7 dias é a virada da
+folga retroativa de segunda para sábado (folgas de domingo e segunda numa semana, domingo trabalhado e
+retroativa no sábado na seguinte), quando a segunda seguinte não pode ser folga por cobertura do turno.
+
 ## 9. Regras entre pessoas (nível 2)
 
 - `PAR_NAO_FOLGAM_JUNTOS` (`NaoFolgamMesmoDia`): nenhuma data em que ambos têm `Folga`/`FolgaRetroativa`.
@@ -178,3 +183,8 @@ Mudar o mínimo em relação a `Baseline` (primeiro na mesma semana da alteraç�
 sábados de folga considerando a continuidade; preferir quem tem `ExtraSundaysOwed = 0` para domingos;
 rodízio entre feriados de equipe reduzida (`LastReducedHolidayWorkers` têm prioridade de folga) e
 equilíbrio de turnos nesses feriados; evitar concentração de folgas no mesmo dia.
+
+Dias seguidos acima do preferido (`DIAS_SEGUIDOS_ACIMA_PREFERIDO`): com `PreferredConsecutiveWorkDays = P`,
+cada janela de `P + 1` dias todos de `Trabalho` (contando a continuidade) tem custo alto (acima das preferências de distribuição de
+domingos, sábados e folgas), para que o motor só passe de `P` quando não houver outra forma de
+cumprir as regras. Cada sequência acima de `P` na escala gerada vira um aviso (não bloqueia a publicação).

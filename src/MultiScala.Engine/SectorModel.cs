@@ -26,6 +26,7 @@ internal sealed class SectorModel
     private readonly Dictionary<(string, DateOnly), BoolVar> _work = [];
     private readonly List<Guard> _guards = [];
     private readonly List<LinearExpr> _objective = [];
+    internal const int PreferredStreakCost = 400;
     private readonly Dictionary<DateOnly, SundayTeamInput> _duty;
     private readonly HashSet<DateOnly> _pinWeeks;
 
@@ -343,7 +344,25 @@ internal sealed class SectorModel
             _objective.Add(3 * (LinearExpr)sq);
         }
 
-        // 5. Feriados com equipe reduzida: rodízio e equilíbrio entre turnos.
+        // 5. Dias seguidos acima do preferido: custo alto por janela de (preferido + 1) dias todos trabalhados,
+        //    para que o motor só passe do preferido (até o limite máximo, que é regra) quando não houver alternativa.
+        if (_p.Request.Policies.PreferredConsecutiveWorkDays is int pref && pref > 0
+            && (_p.Request.Policies.MaxConsecutiveWorkDays is not int hard || pref < hard))
+        {
+            foreach (var e in _emps)
+            {
+                var before = Math.Min(_p.EmployeeContinuity.GetValueOrDefault(e.Id)?.ConsecutiveWorkDaysBeforeStart ?? 0, pref);
+                var seq = Enumerable.Repeat(LinearExpr.Constant(1), before).Concat(_p.Days.Select(d => W(e, d))).ToList();
+                for (var i = 0; i + pref < seq.Count; i++)
+                {
+                    var over = _m.NewBoolVar($"pref_{e.Id}_{i}");
+                    _m.Add(Sum(seq.Skip(i).Take(pref + 1)) - pref <= over);
+                    _objective.Add(PreferredStreakCost * (LinearExpr)over);
+                }
+            }
+        }
+
+        // 6. Feriados com equipe reduzida: rodízio e equilíbrio entre turnos.
         var lastWorkers = _p.SectorContinuity.GetValueOrDefault(_s.Id)?.LastReducedHolidayWorkers ?? [];
         foreach (var d in _p.Days.Where(d => _p.ReducedHeadcount(_s.Id, d) is not null))
         {

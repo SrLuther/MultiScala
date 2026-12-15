@@ -81,7 +81,10 @@ public sealed record PolicySettings(
     bool BalanceRestsAcrossShifts = true,
     bool EnforceSundayTeamRotation = true,
     int? MaxConsecutiveWorkDays = null,
-    int? MaxConsecutiveSundays = null);
+    int? MaxConsecutiveSundays = null,
+    // Preferência (nível 3): o motor evita passar deste número de dias seguidos e só o faz quando
+    // não houver outra forma de fechar a escala; o limite rígido continua sendo MaxConsecutiveWorkDays.
+    int? PreferredConsecutiveWorkDays = null);
 
 public sealed record PairRuleInput(string Id, PairRuleKind Kind, string EmployeeA, string EmployeeB);
 

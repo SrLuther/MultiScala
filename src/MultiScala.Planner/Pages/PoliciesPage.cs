@@ -12,8 +12,10 @@ internal sealed class PoliciesPage : PageBase
     private readonly CheckBox _partialTwo = new() { AutoSize = true, Text = "Semana com férias, licença ou afastamento mantém as duas folgas dos dias em que a pessoa trabalha." };
     private readonly CheckBox _balance = new() { AutoSize = true, Text = "Distribuir as folgas de forma equilibrada entre os turnos do setor." };
     private readonly CheckBox _rotation = new() { AutoSize = true, Text = "Fazer rodízio entre as equipes de domingo (uma equipe só volta depois que todas as outras trabalharam)." };
-    private readonly CheckBox _limitWork = new() { AutoSize = true, Text = "Limitar dias seguidos de trabalho a" };
-    private readonly NumericUpDown _maxWork = new() { Minimum = 2, Maximum = 13, Value = 6, Width = 55 };
+    private readonly CheckBox _limitWork = new() { AutoSize = true, Text = "Nunca passar de" };
+    private readonly NumericUpDown _maxWork = new() { Minimum = 2, Maximum = 13, Value = 7, Width = 55 };
+    private readonly CheckBox _preferWork = new() { AutoSize = true, Text = "Preferir no máximo" };
+    private readonly NumericUpDown _prefWork = new() { Minimum = 1, Maximum = 12, Value = 6, Width = 55 };
     private readonly CheckBox _limitSundays = new() { AutoSize = true, Text = "Limitar domingos seguidos de trabalho a" };
     private readonly NumericUpDown _maxSundays = new() { Minimum = 1, Maximum = 10, Value = 2, Width = 55 };
     private readonly NumericUpDown _holidayYear = new() { Minimum = 2020, Maximum = 2099, Width = 70 };
@@ -24,6 +26,7 @@ internal sealed class PoliciesPage : PageBase
     {
         _holidayYear.Value = app.Year;
         _limitWork.CheckedChanged += (_, _) => _maxWork.Enabled = _limitWork.Checked;
+        _preferWork.CheckedChanged += (_, _) => _prefWork.Enabled = _preferWork.Checked;
         _limitSundays.CheckedChanged += (_, _) => _maxSundays.Enabled = _limitSundays.Checked;
 
         var head = Heading("Políticas da empresa");
@@ -35,7 +38,8 @@ internal sealed class PoliciesPage : PageBase
         var companyPanel = Ui.Row(Ui.Lbl("Nome da empresa:"), _company, Ui.Btn("Salvar nome", () => { App.Store.SetCompanyName(_company.Text); Ui.Info("Nome da empresa salvo."); }));
 
         var policyPanel = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
-        policyPanel.Controls.AddRange([_closedExtra, _partialTwo, _balance, _rotation, Ui.Row(_limitWork, _maxWork, Ui.Lbl("dias")), Ui.Row(_limitSundays, _maxSundays, Ui.Lbl("domingos")),
+        policyPanel.Controls.AddRange([_closedExtra, _partialTwo, _balance, _rotation, Ui.Row(_preferWork, _prefWork, Ui.Lbl("dias seguidos de trabalho (o motor só passa disso quando não houver outra forma de fechar a escala, e avisa)")),
+            Ui.Row(_limitWork, _maxWork, Ui.Lbl("dias seguidos de trabalho (limite rígido)")), Ui.Row(_limitSundays, _maxSundays, Ui.Lbl("domingos")),
             Ui.Btn("Salvar políticas", SavePolicies)]);
         foreach (Control c in policyPanel.Controls) c.Margin = new Padding(0, 3, 0, 3);
 
@@ -56,7 +60,7 @@ internal sealed class PoliciesPage : PageBase
 
         var host = ScrollHost(head, help, legal,
             Ui.Section("Empresa", companyPanel, 62),
-            Ui.Section("Políticas", policyPanel, 250),
+            Ui.Section("Políticas", policyPanel, 285),
             Ui.Section("Feriados e dias especiais", holidayHost, 360),
             Ui.Section("Tipos de ausência especial (ex.: casamento, luto, doação de sangue)", _types, 220));
         Controls.Add(host);
@@ -79,8 +83,9 @@ internal sealed class PoliciesPage : PageBase
         var all = App.Store.ListSpecialDays(year);
         var result = new List<HolidayView>();
         foreach (var (date, name) in NationalHolidays.ForYear(year))
-            result.Add(new HolidayView(date, name, true, all.Where(r => r.Date == date && r.Source == "nacional").ToList()));
-        foreach (var g in all.Where(r => r.Source != "nacional").GroupBy(r => (r.Date, r.Name)))
+            result.Add(new HolidayView(date, name, true, all.Where(r => r.Date == date && (r.Source == "nacional" || r.Name == name)).ToList()));
+        var national = NationalHolidays.ForYear(year).ToHashSet();
+        foreach (var g in all.Where(r => r.Source != "nacional" && !national.Contains((r.Date, r.Name))).GroupBy(r => (r.Date, r.Name)))
             result.Add(new HolidayView(g.Key.Date, g.Key.Name, false, g.ToList()));
         return result.OrderBy(h => h.Date).ToList();
     }
@@ -94,8 +99,11 @@ internal sealed class PoliciesPage : PageBase
         _balance.Checked = p.BalanceRestsAcrossShifts;
         _rotation.Checked = p.EnforceSundayTeamRotation;
         _limitWork.Checked = p.MaxConsecutiveWorkDays is not null;
-        _maxWork.Value = Math.Clamp(p.MaxConsecutiveWorkDays ?? 6, 2, 13);
+        _maxWork.Value = Math.Clamp(p.MaxConsecutiveWorkDays ?? 7, 2, 13);
         _maxWork.Enabled = _limitWork.Checked;
+        _preferWork.Checked = p.PreferredConsecutiveWorkDays is not null;
+        _prefWork.Value = Math.Clamp(p.PreferredConsecutiveWorkDays ?? 6, 1, 12);
+        _prefWork.Enabled = _preferWork.Checked;
         _limitSundays.Checked = p.MaxConsecutiveSundays is not null;
         _maxSundays.Value = Math.Clamp(p.MaxConsecutiveSundays ?? 2, 1, 10);
         _maxSundays.Enabled = _limitSundays.Checked;
@@ -105,8 +113,14 @@ internal sealed class PoliciesPage : PageBase
 
     private void SavePolicies()
     {
+        if (_limitWork.Checked && _preferWork.Checked && _prefWork.Value >= _maxWork.Value)
+        {
+            Ui.Info("O número preferido de dias seguidos precisa ser menor que o limite rígido. Nada foi salvo.");
+            return;
+        }
         App.Store.SavePolicies(new PolicySettings(_closedExtra.Checked, _partialTwo.Checked, _balance.Checked, _rotation.Checked,
-            _limitWork.Checked ? (int)_maxWork.Value : null, _limitSundays.Checked ? (int)_maxSundays.Value : null));
+            _limitWork.Checked ? (int)_maxWork.Value : null, _limitSundays.Checked ? (int)_maxSundays.Value : null,
+            _preferWork.Checked ? (int)_prefWork.Value : null));
         App.Store.SetSetting("PoliciesReviewed", "1", audit: false);
         Ui.Info("Políticas salvas.");
     }

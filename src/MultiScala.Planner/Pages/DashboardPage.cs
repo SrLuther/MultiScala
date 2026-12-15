@@ -53,8 +53,7 @@ internal sealed class DashboardPage : PageBase
         row.Controls.Add(new Label { Text = tag, Font = Ui.Bold, AutoSize = true, Anchor = AnchorStyles.Left }, 0, 0);
         row.Controls.Add(new Label { Text = item.Text, AutoSize = true, Anchor = AnchorStyles.Left }, 1, 0);
         var go = Ui.Btn("Ir para a aba", () => App.GoTo(item.Target));
-        go.AutoSize = false;
-        go.Width = 120;
+        go.MinimumSize = new Size(120, 0); // tamanho automático: altura acompanha a fonte (o texto não fica cortado)
         go.Anchor = AnchorStyles.Right;
         row.Controls.Add(go, 2, 0);
         return row;

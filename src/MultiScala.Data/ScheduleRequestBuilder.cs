@@ -29,7 +29,7 @@ public sealed class ScheduleRequestBuilder(MultiScalaStore store)
             .Select(a => new AbsenceInput(Id(a.Id), Id(a.EmployeeId), a.Start, a.End, a.Kind, a.Label)).ToList();
 
         var specialDays = store.ListSpecialDays().Where(d => d.Date >= horizon.Start && d.Date <= horizon.End)
-            .Select(d => new SpecialDayInput(d.Date, d.Name, d.Mode, d.SectorId is { } s ? Id(s) : null, d.ReducedHeadcount)).ToList();
+            .Select(d => new SpecialDayInput(d.Date, d.Name, d.Mode, d.SectorId is { } s ? Id(s) : null, d.ReducedHeadcount)).Distinct().ToList();
 
         var pairs = store.ListPairRules().Where(p => activeIds.Contains(p.EmployeeA) && activeIds.Contains(p.EmployeeB))
             .Select(p => new PairRuleInput(Id(p.Id), p.Kind, Id(p.EmployeeA), Id(p.EmployeeB))).ToList();

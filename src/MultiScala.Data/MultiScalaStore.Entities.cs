@@ -34,7 +34,7 @@ public sealed partial class MultiScalaStore
         int? I(string k) => int.TryParse(GetSetting("Policy." + k), CultureInfo.InvariantCulture, out var n) ? n : null;
         return new PolicySettings(B("ClosedDayIsExtraRest", d.ClosedDayIsExtraRest), B("PartialWeekKeepsTwoRests", d.PartialWeekKeepsTwoRests),
             B("BalanceRestsAcrossShifts", d.BalanceRestsAcrossShifts), B("EnforceSundayTeamRotation", d.EnforceSundayTeamRotation),
-            I("MaxConsecutiveWorkDays"), I("MaxConsecutiveSundays"));
+            I("MaxConsecutiveWorkDays"), I("MaxConsecutiveSundays"), I("PreferredConsecutiveWorkDays"));
     }
 
     public void SavePolicies(PolicySettings p)
@@ -45,8 +45,9 @@ public sealed partial class MultiScalaStore
             PutSetting("Policy.PartialWeekKeepsTwoRests", p.PartialWeekKeepsTwoRests ? "1" : "0");
             PutSetting("Policy.BalanceRestsAcrossShifts", p.BalanceRestsAcrossShifts ? "1" : "0");
             PutSetting("Policy.EnforceSundayTeamRotation", p.EnforceSundayTeamRotation ? "1" : "0");
-            Exec("DELETE FROM Settings WHERE Key IN ('Policy.MaxConsecutiveWorkDays','Policy.MaxConsecutiveSundays')");
+            Exec("DELETE FROM Settings WHERE Key IN ('Policy.MaxConsecutiveWorkDays','Policy.MaxConsecutiveSundays','Policy.PreferredConsecutiveWorkDays')");
             if (p.MaxConsecutiveWorkDays is { } w) PutSetting("Policy.MaxConsecutiveWorkDays", w.ToString(CultureInfo.InvariantCulture));
+            if (p.PreferredConsecutiveWorkDays is { } pw) PutSetting("Policy.PreferredConsecutiveWorkDays", pw.ToString(CultureInfo.InvariantCulture));
             if (p.MaxConsecutiveSundays is { } s) PutSetting("Policy.MaxConsecutiveSundays", s.ToString(CultureInfo.InvariantCulture));
             Audit("Políticas alteradas", p.ToString());
         });

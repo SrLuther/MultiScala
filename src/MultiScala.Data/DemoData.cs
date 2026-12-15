@@ -17,7 +17,8 @@ public static class DemoData
     {
         if (store.ListSectors().Count > 0) return;
         store.SetCompanyName("Empresa de Exemplo");
-        store.SavePolicies(store.GetPolicies() with { MaxConsecutiveWorkDays = 6 });
+        // Preferido 6 dias seguidos; até 7 só quando não houver outra forma (virada da retroativa de segunda para sábado).
+        store.SavePolicies(store.GetPolicies() with { MaxConsecutiveWorkDays = 7, PreferredConsecutiveWorkDays = 6 });
 
         // Açougue: 6 pessoas, abertura/fechamento (mínimo 2 cada), 3 por domingo, 2 equipes dominicais.
         Sector(store, year, month, "Açougue", sunday: 3,
@@ -36,7 +37,7 @@ public static class DemoData
             role: "Padeiro");
 
         foreach (var (date, name) in new[] { (new DateOnly(2026, 12, 25), "Natal"), (new DateOnly(2027, 1, 1), "Confraternização Universal") })
-            store.SaveSpecialDay(new SpecialDayRow(0, date, name, HolidayMode.SemExpediente, null, null, "Exemplo"));
+            store.SaveSpecialDay(new SpecialDayRow(0, date, name, HolidayMode.SemExpediente, null, null, "nacional"));
     }
 
     private static void Sector(MultiScalaStore store, int year, int month, string name, int sunday,
@@ -46,7 +47,7 @@ public static class DemoData
         var sector = store.SaveSector(new SectorRow(0, name, sunday, 1, shifts.Length == 2 ? AlternationMode.Rotativa : AlternationMode.Fixa, []));
         var shiftIds = shifts.Select((s, i) => store.SaveShift(new ShiftRow(0, sector, s.Name, s.Min, i))).ToArray();
         var groupIds = shifts.Select((_, i) => store.SaveGroup(new GroupRow(0, sector, $"Grupo {(char)('A' + i)}", i))).ToArray();
-        var teams = new[] { store.SaveTeam(new TeamRow(0, sector, "Equipe 1", 0)), store.SaveTeam(new TeamRow(0, sector, "Equipe 2", 1)) };
+        var teams = new[] { store.SaveTeam(new TeamRow(0, sector, "Equipe 1", 1)), store.SaveTeam(new TeamRow(0, sector, "Equipe 2", 2)) };
         store.SaveArrangement(year, month, sector, groupIds.Select((g, i) => (g, shiftIds[i])).ToDictionary(x => x.g, x => x.Item2));
         for (var i = 0; i < people.Length; i++)
         {

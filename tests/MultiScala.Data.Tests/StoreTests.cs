@@ -123,11 +123,13 @@ public class CrudAuditTests
     {
         using var db = new TestDb();
         Assert.Equal(new PolicySettings(), db.Store.GetPolicies());
-        var p = new PolicySettings(false, false, true, false, 6, 2);
+        var p = new PolicySettings(false, false, true, false, 7, 2, 6);
         db.Store.SavePolicies(p);
         Assert.Equal(p, db.Store.GetPolicies());
         db.Store.SavePolicies(p with { MaxConsecutiveWorkDays = null });
         Assert.Null(db.Store.GetPolicies().MaxConsecutiveWorkDays);
+        db.Store.SavePolicies(p with { PreferredConsecutiveWorkDays = null });
+        Assert.Null(db.Store.GetPolicies().PreferredConsecutiveWorkDays);
         Assert.Contains(db.Store.ListAudit(), a => a.Action == "Políticas alteradas");
     }
 

@@ -43,6 +43,7 @@ public sealed class SchedulingEngine
                 worst = Worse(worst, outcome.Status);
             }
             if (worst == ResultStatus.FalhaInterna) cells.Clear();
+            if (worst is ResultStatus.Solucionado or ResultStatus.TempoEsgotado) diags.AddRange(LongStreaks(p, cells));
             var changes = Diff(p, cells);
             if (worst == ResultStatus.Solucionado && p.Pins.Count > 0 && changes.Count > 0)
                 diags.Add(ChangesSummary(p, changes));
@@ -134,6 +135,33 @@ public sealed class SchedulingEngine
             if (p.Baseline.TryGetValue((c.EmployeeId, c.Date), out var b) && (Work(b.Kind) != Work(c.Kind) || (b.Kind is DayKind.Ausencia or DayKind.Fechado) != (c.Kind is DayKind.Ausencia or DayKind.Fechado)))
                 list.Add(new CellChange(c.EmployeeId, c.Date, b.Kind, c.Kind));
         return list;
+    }
+
+    /// <summary>Avisa cada sequência acima do número preferido de dias seguidos (preferência de nível 3).</summary>
+    private static IEnumerable<Diagnostic> LongStreaks(Prepared p, List<ScheduledCell> cells)
+    {
+        if (p.Request.Policies.PreferredConsecutiveWorkDays is not int pref || pref <= 0) yield break;
+        foreach (var g in cells.GroupBy(c => c.EmployeeId))
+        {
+            var run = p.EmployeeContinuity.GetValueOrDefault(g.Key)?.ConsecutiveWorkDaysBeforeStart ?? 0;
+            DateOnly? first = run > 0 ? p.Horizon.Start.AddDays(-run) : null;
+            var ordered = g.OrderBy(c => c.Date).ToList();
+            for (var i = 0; i <= ordered.Count; i++)
+            {
+                var works = i < ordered.Count && ordered[i].Kind == DayKind.Trabalho;
+                if (works) { first ??= ordered[i].Date; run++; continue; }
+                if (run > pref && first is { } f)
+                {
+                    var last = ordered[i - 1].Date;
+                    var sector = p.Employees.GetValueOrDefault(g.Key)?.SectorId;
+                    yield return new Diagnostic(DiagnosticSeverity.Aviso, RuleCodes.DiasSeguidosAcimaPreferido, RuleLevel.Preferencia,
+                        $"{p.Name(g.Key)} trabalha {run} dias seguidos ({Text.D(f)} a {Text.D(last)}), acima do preferido ({pref}). " +
+                        "O motor só faz isso quando não há outra forma de fechar a escala (por exemplo, na virada da folga retroativa de segunda para sábado).",
+                        g.Key, f, sector, "Se preferir evitar, ajuste a equipe de domingo ou a cobertura do turno, ou edite a célula e reorganize.", "politicas");
+                }
+                run = 0; first = null;
+            }
+        }
     }
 
     private static Diagnostic ChangesSummary(Prepared p, List<CellChange> changes)
