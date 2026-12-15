@@ -1,10 +1,12 @@
 <Project>
   <PropertyGroup>
     <!-- Single source of truth for every project assembly and package. -->
-    <MultiScalaVersion>0.3.0</MultiScalaVersion>
-    <Version>$(MultiScalaVersion)</Version>
+    <MultiScalaVersion>0.5.0</MultiScalaVersion>
+    <!-- Versão de desenvolvimento da reconstrução do motor (não é release). -->
+    <MultiScalaVersionSuffix>dev.1</MultiScalaVersionSuffix>
+    <Version>$(MultiScalaVersion)-$(MultiScalaVersionSuffix)</Version>
     <AssemblyVersion>$(MultiScalaVersion).0</AssemblyVersion>
     <FileVersion>$(MultiScalaVersion).0</FileVersion>
-    <InformationalVersion>$(MultiScalaVersion)</InformationalVersion>
+    <InformationalVersion>$(MultiScalaVersion)-$(MultiScalaVersionSuffix)</InformationalVersion>
   </PropertyGroup>
 </Project>

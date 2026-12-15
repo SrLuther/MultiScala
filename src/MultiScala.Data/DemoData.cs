@@ -42,7 +42,8 @@ public static class DemoData
     private static void Sector(MultiScalaStore store, int year, int month, string name, int sunday,
         (string Name, int Min)[] shifts, (string Name, int Group, int Team)[] people, string role)
     {
-        var sector = store.SaveSector(new SectorRow(0, name, sunday, 1, shifts.Length > 1 ? AlternationMode.Rotativa : AlternationMode.Fixa, []));
+        // Dois turnos com grupos iguais: alternância rotativa. Três turnos com grupos desiguais: fixa.
+        var sector = store.SaveSector(new SectorRow(0, name, sunday, 1, shifts.Length == 2 ? AlternationMode.Rotativa : AlternationMode.Fixa, []));
         var shiftIds = shifts.Select((s, i) => store.SaveShift(new ShiftRow(0, sector, s.Name, s.Min, i))).ToArray();
         var groupIds = shifts.Select((_, i) => store.SaveGroup(new GroupRow(0, sector, $"Grupo {(char)('A' + i)}", i))).ToArray();
         var teams = new[] { store.SaveTeam(new TeamRow(0, sector, "Equipe 1", 0)), store.SaveTeam(new TeamRow(0, sector, "Equipe 2", 1)) };

@@ -244,19 +244,19 @@ public sealed class EngineScenarioTests
 
     // Seção 9.8 — regra entre pessoas que impede a geração.
     [Fact]
-    public void Feriado_reduzido_em_conflito_com_dias_seguidos_e_explicado()
+    public void Feriado_reduzido_da_descanso_a_mais_a_quem_nao_trabalha()
     {
-        // Equipe reduzida de 2 em 20/01 obriga a equipe B a usar a folga complementar na quarta,
-        // mas uma pessoa já estaria acima de 6 dias seguidos: conflito real, explicado com as regras envolvidas.
+        // Equipe reduzida de 2 em 20/01: quem não trabalha recebe FolgaFeriado (descanso a mais, seção 4.1).
+        // Antes dessa regra, este cenário era impossível (6 pessoas gastando folga no mesmo dia).
         var s = Scenario.Acougue(2027, 1);
-        s.SpecialDays.Add(new SpecialDayInput(new(2027, 1, 20), "Feriado municipal", HolidayMode.EquipeReduzida, "ACO", 2));
-        var r = Motor.Generate(s.Request());
-        Assert.Equal(ResultStatus.Inviavel, r.Status);
-        Assert.NotEqual("PreCheck", r.Statistics.SolverStatus);
-        Assert.Contains(r.Diagnostics, d => d.RuleCode == RuleCodes.DiasConsecutivos);
-        Assert.Contains(r.Diagnostics, d => d.RuleCode == RuleCodes.FeriadoEquipeReduzida);
+        var day = new DateOnly(2027, 1, 20);
+        s.SpecialDays.Add(new SpecialDayInput(day, "Feriado municipal", HolidayMode.EquipeReduzida, "ACO", 2));
+        var r = GenerateValid(s.Request());
+        var cells = r.Cells.Where(c => c.Date == day).ToList();
+        Assert.Equal(2, cells.Count(c => c.Kind == DayKind.Trabalho));
+        Assert.All(cells.Where(c => c.Kind != DayKind.Trabalho), c => Assert.Contains(c.Kind, new[] { DayKind.FolgaFeriado, DayKind.FolgaRetroativa }));
+        Assert.Contains(cells, c => c.Kind == DayKind.FolgaFeriado);
     }
-
     [Fact]    public void Regra_entre_pessoas_impossivel_e_diagnosticada_e_excecao_resolve()
     {
         var s = Scenario.Acougue(2027, 1);

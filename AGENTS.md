@@ -2,11 +2,11 @@
 
 ## Project status
 
-MultiScala is being built incrementally from a fresh workspace. The baseline scope is recorded in [documentos/MultiScala.md](./documentos/MultiScala.md); supplemental scheduling-engine requirements are in [documentos/AprimoramentoMotorEscalas.md](./documentos/AprimoramentoMotorEscalas.md). These are requirements sources, not evidence that a requirement has been implemented. Version `0.3.0` is the current unreleased evaluation build. Do not describe planned capabilities as complete or tests as passing unless they have actually been run.
+MultiScala is being built incrementally from a fresh workspace. The baseline scope is recorded in [documentos/MultiScala.md](./documentos/MultiScala.md); supplemental scheduling-engine requirements are in [documentos/AprimoramentoMotorEscalas.md](./documentos/AprimoramentoMotorEscalas.md). These are requirements sources, not evidence that a requirement has been implemented. Since December 2026 the core is being rebuilt (new engine `MultiScala.Engine`, independent validator `MultiScala.Validation`, new database `MultiScala.Data`, evaluation app `MultiScala.Planner`); the formal rules shared by engine and validator are in [docs/motor/REGRAS_FORMAIS.md](./docs/motor/REGRAS_FORMAIS.md). Version `0.5.0-dev.1` is the current unreleased development build. Do not describe planned capabilities as complete or tests as passing unless they have actually been run.
 
 ## Coordination model
 
-The primary Codex agent coordinates integration, owns cross-component decisions, reviews all work, and is responsible for final validation. Specialized contributors may work in bounded areas:
+The primary coordinating agent (Codex or Claude Code, whichever the project owner assigns) coordinates integration, owns cross-component decisions, reviews all work, and is responsible for final validation. Specialized contributors may work in bounded areas:
 
 - Backend: API, persistence, authentication/authorization, and scheduling rules.
 - Frontend: user-facing UI and public schedule consultation.
@@ -20,7 +20,7 @@ Agents share one workspace. Before editing, inspect the current tree and preserv
 - Prefer local SQLite; never store the production database in the executable directory by default, overwrite an existing database silently, or expose it through the public server.
 - Enforce authorization in server-side logic. Public routes may return published schedule data only and must minimize personal information.
 - Store password hashes, never plaintext passwords. Never commit credentials, tokens, real employee data, private signing keys, or a production database.
-- Keep time calculations in integer minutes and preserve the 5x2 requirement; make unsatisfied constraints explicit rather than publishing an invalid schedule.
+- Schedules work in whole days only (hours, breaks and minute totals belong to the time bank, not to the schedule) and must preserve the 5x2 requirement. The independent validator must never read engine code; make unsatisfied constraints explicit rather than publishing an invalid schedule.
 - Do not make destructive firewall, database restore, repository visibility, remote, release, or update actions without explicit authorization and a safe, reviewable plan.
 - Update `CHANGELOG.md` for meaningful changes. Keep docs aligned with behavior, and label unfinished or unverified areas.
 - Do not claim build, test, Windows executable, update authenticity, or LAN behavior passed unless validated in a compatible environment.

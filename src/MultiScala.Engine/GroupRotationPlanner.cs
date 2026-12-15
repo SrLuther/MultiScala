@@ -53,11 +53,12 @@ internal static class GroupRotationPlanner
             // 1. Disponibilidade diária.
             foreach (var d in h.Days().Where(d => h.InMonth(d) && d.DayOfWeek != DayOfWeek.Sunday && !Closed(d) && !Reduced(d)))
             {
-                var avail = members.Count(e => !Absent(e, d));
+                // Quem está de folga retroativa nesse dia também não cobre o turno.
+                var avail = members.Count(e => !Absent(e, d) && RetroCycle.RetroDate(RetroCycle.WeekStart(d), e.RetroReferenceWeekStart, e.RetroReferenceDay) != d);
                 if (avail < sh.MinCoverage)
                 {
                     problems.Add(new(DiagnosticSeverity.Aviso, RuleCodes.CoberturaTurno, RuleLevel.Politica,
-                        $"Com esta disposição, o turno {sh.Name} teria só {avail} pessoa(s) disponível(is) em {Text.DD(d)}, abaixo do mínimo de {sh.MinCoverage}.",
+                        $"Com esta disposição, o turno {sh.Name} teria só {avail} pessoa(s) disponível(is) em {Text.DD(d)} (descontadas ausências e folgas retroativas), abaixo do mínimo de {sh.MinCoverage}.",
                         Date: d, SectorId: s.Id, ConfigTarget: "turnos-grupos"));
                     break;
                 }

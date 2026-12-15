@@ -13,6 +13,12 @@ internal static class Program
         AppDomain.CurrentDomain.UnhandledException += (_, e) => ReportProblem(e.ExceptionObject as Exception ?? new Exception(e.ExceptionObject?.ToString()));
         TaskScheduler.UnobservedTaskException += (_, e) => { LogException(e.Exception); e.SetObserved(); };
 
+        if (args.Length >= 2 && args[0] == "--autoteste")
+        {
+            Environment.ExitCode = SelfTest.Run(args[1]);
+            return;
+        }
+
         // Caminho do banco: argumento --banco <arquivo> (útil para testes) ou o padrão do usuário.
         string? dbPath = null;
         var demo = args.Contains("--demo");
