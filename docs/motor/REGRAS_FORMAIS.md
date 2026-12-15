@@ -88,7 +88,9 @@ Vale quando o setor tem ao menos uma equipe e `EnforceSundayTeamRotation = true`
 - Equipe de plantão do domingo `k`: posição `(p + 1 + k) mod nEquipes`, onde `p` é a posição de
   `SectorContinuity.LastSundayTeamId` (equipe do último domingo aberto antes do horizonte); se nulo ou
   desconhecido, `p = −1`.
-- Seja `D` = membros da equipe de plantão disponíveis (dia aberto para eles) e `q` a quantidade exigida.
+- Seja `D` = membros da equipe de plantão disponíveis — dia aberto para eles **e sem `FixedCells` de
+  `Folga`/`FolgaRetroativa` naquele domingo** (a ordem do administrador de tirar alguém do domingo o torna
+  indisponível) — e `q` a quantidade exigida.
   - Se `|D| ≥ q`: todos os que trabalham no domingo pertencem a `D`.
   - Se `|D| < q`: todos de `D` trabalham e `q − |D|` pessoas de fora da equipe completam o domingo.
     Essas células recebem a marca `DomingoExtraCobertura` (exceção formal 4.4, informada como `Info`).
