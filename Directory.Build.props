@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <!-- Single source of truth for every project assembly and package. -->
+    <MultiScalaVersion>0.3.0</MultiScalaVersion>
+    <Version>$(MultiScalaVersion)</Version>
+    <AssemblyVersion>$(MultiScalaVersion).0</AssemblyVersion>
+    <FileVersion>$(MultiScalaVersion).0</FileVersion>
+    <InformationalVersion>$(MultiScalaVersion)</InformationalVersion>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,89 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Publish MultiScala Server Windows x64",
+			"type": "shell",
+			"command": "dotnet",
+			"args": [
+				"publish",
+				"src/MultiScala.Api/MultiScala.Api.csproj",
+				"--configuration",
+				"Release",
+				"--runtime",
+				"win-x64",
+				"--self-contained",
+				"true",
+				"-p:PublishSingleFile=true",
+				"-p:UseAppHost=true",
+				"--output",
+				"artifacts/win-x64-desktop"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Publish MultiScala Desktop Windows x64",
+			"type": "shell",
+			"command": "dotnet",
+			"args": [
+				"publish",
+				"src/MultiScala.Desktop/MultiScala.Desktop.csproj",
+				"--configuration",
+				"Release",
+				"--runtime",
+				"win-x64",
+				"--self-contained",
+				"true",
+				"-p:PublishSingleFile=true",
+				"-p:UseAppHost=true",
+				"--output",
+				"artifacts/win-x64-desktop"
+			],
+			"dependsOn": ["Publish MultiScala Server Windows x64"],
+			"dependsOrder": "sequence",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Publish MultiScala Update Helper Windows x64",
+			"type": "shell",
+			"command": "dotnet",
+			"args": [
+				"publish",
+				"src/MultiScala.UpdateHelper/MultiScala.UpdateHelper.csproj",
+				"--configuration",
+				"Release",
+				"--runtime",
+				"win-x64",
+				"--self-contained",
+				"true",
+				"-p:PublishSingleFile=true",
+				"-p:UseAppHost=true",
+				"-p:IncludeNativeLibrariesForSelfExtract=true",
+				"--output",
+				"artifacts/win-x64-desktop"
+			],
+			"dependsOn": ["Publish MultiScala Desktop Windows x64"],
+			"dependsOrder": "sequence",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Package MultiScala Desktop Windows x64",
+			"type": "shell",
+			"command": "powershell.exe",
+			"args": [
+				"-NoProfile",
+				"-Command",
+				"$ErrorActionPreference='Stop'; Compress-Archive -Path 'artifacts/win-x64-desktop/*' -DestinationPath 'artifacts/MultiScala-win-x64-desktop.zip' -CompressionLevel Optimal -Force; $hash=(Get-FileHash -Algorithm SHA256 -LiteralPath 'artifacts/MultiScala-win-x64-desktop.zip').Hash; \"$hash  MultiScala-win-x64-desktop.zip\" | Set-Content -Encoding ascii 'artifacts/MultiScala-win-x64-desktop.sha256'"
+			],
+			"dependsOn": ["Publish MultiScala Update Helper Windows x64"],
+			"dependsOrder": "sequence",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		}
+	]
+}

@@ -1,0 +1,117 @@
+﻿name: MultiScala Draft Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing stable semantic version tag (vMAJOR.MINOR.PATCH)
+        required: true
+        type: string
+      minimum_database_schema:
+        description: Lowest SQLite user_version supported by this release
+        required: true
+        default: '1'
+        type: string
+      maximum_database_schema:
+        description: Highest SQLite user_version supported by this release
+        required: true
+        default: '13'
+        type: string
+      confirm_draft_release:
+        description: Create a GitHub draft release after all checks pass
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-draft:
+    if: inputs.confirm_draft_release == true
+    runs-on: windows-latest
+    env:
+      MULTISCALA_UPDATE_PUBLIC_KEY_PEM: ${{ vars.MULTISCALA_UPDATE_PUBLIC_KEY_PEM }}
+      MULTISCALA_RELEASE_SIGNING_PRIVATE_KEY: ${{ secrets.MULTISCALA_RELEASE_SIGNING_PRIVATE_KEY }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out the selected tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag }}
+
+      - name: Validate release inputs and provision the public trust anchor
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          MIN_SCHEMA: ${{ inputs.minimum_database_schema }}
+          MAX_SCHEMA: ${{ inputs.maximum_database_schema }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RELEASE_TAG -notmatch '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') { throw 'The release tag must be vMAJOR.MINOR.PATCH with no prerelease suffix.' }
+          [xml]$versionProps = Get-Content -Raw Directory.Build.props
+          $projectVersion = $versionProps.Project.PropertyGroup.MultiScalaVersion
+          if (-not $projectVersion -or $env:RELEASE_TAG -ne ('v' + $projectVersion)) { throw "Release tag must match Directory.Build.props version v$projectVersion." }
+          if (-not $env:MULTISCALA_UPDATE_PUBLIC_KEY_PEM) { throw 'Configure the public repository variable MULTISCALA_UPDATE_PUBLIC_KEY_PEM before creating signed releases.' }
+          if (-not $env:MULTISCALA_RELEASE_SIGNING_PRIVATE_KEY) { throw 'Configure the protected secret MULTISCALA_RELEASE_SIGNING_PRIVATE_KEY before creating signed releases.' }
+          if ($env:MIN_SCHEMA -notmatch '^\d+$' -or $env:MAX_SCHEMA -notmatch '^\d+$' -or [int]$env:MIN_SCHEMA -lt 1 -or [int]$env:MAX_SCHEMA -lt [int]$env:MIN_SCHEMA) { throw 'The database schema compatibility range is invalid.' }
+          [System.IO.File]::WriteAllText('src/MultiScala.Infrastructure/Assets/update-trust-public.pem', $env:MULTISCALA_UPDATE_PUBLIC_KEY_PEM, [System.Text.UTF8Encoding]::new($false))
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore and validate source
+        run: |
+          dotnet restore MultiScala.sln
+          dotnet build MultiScala.sln --configuration Release --no-restore
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet format MultiScala.sln --verify-no-changes --no-restore
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --project tests/MultiScala.Api.SmokeTests/MultiScala.Api.SmokeTests.csproj --configuration Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --project tests/MultiScala.Infrastructure.BackupSmokeTests/MultiScala.Infrastructure.BackupSmokeTests.csproj --configuration Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --project tests/MultiScala.Infrastructure.SmokeTests/MultiScala.Infrastructure.SmokeTests.csproj --configuration Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --project tests/MultiScala.RetroactiveRest.SmokeTests/MultiScala.RetroactiveRest.SmokeTests.csproj --configuration Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Publish API, desktop, and update helper into one folder
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet publish src/MultiScala.Api/MultiScala.Api.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:UseAppHost=true --output artifacts/win-x64-desktop
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet publish src/MultiScala.Desktop/MultiScala.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:UseAppHost=true --output artifacts/win-x64-desktop
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet publish src/MultiScala.UpdateHelper/MultiScala.UpdateHelper.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:UseAppHost=true -p:IncludeNativeLibrariesForSelfExtract=true --output artifacts/win-x64-desktop
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($required in @('MultiScala.exe','MultiScala.Server.exe','MultiScala.UpdateHelper.exe')) { if (-not (Test-Path (Join-Path 'artifacts/win-x64-desktop' $required))) { throw "Package is missing $required" } }
+
+      - name: Create archive, hash, and detached signed update manifest
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          MIN_SCHEMA: ${{ inputs.minimum_database_schema }}
+          MAX_SCHEMA: ${{ inputs.maximum_database_schema }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force artifacts/release | Out-Null
+          tar.exe -a -c -f artifacts/release/MultiScala-win-x64-desktop.zip -C artifacts/win-x64-desktop .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath artifacts/release/MultiScala-win-x64-desktop.zip).Hash
+          "$hash  MultiScala-win-x64-desktop.zip" | Set-Content -Encoding ascii artifacts/release/MultiScala-win-x64-desktop.sha256
+          $version = $env:RELEASE_TAG.Substring(1)
+          dotnet run --project tools/MultiScala.ReleaseTools/MultiScala.ReleaseTools.csproj --configuration Release -- create-manifest artifacts/release/MultiScala-win-x64-desktop.zip $version $env:RELEASE_TAG SrLuther/MultiScala artifacts/release $env:MIN_SCHEMA $env:MAX_SCHEMA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Create a draft release for human review
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          gh release create $env:RELEASE_TAG artifacts/release/MultiScala-win-x64-desktop.zip artifacts/release/MultiScala-win-x64-desktop.sha256 artifacts/release/multiscala-update.json artifacts/release/multiscala-update.sig --draft --title "MultiScala $env:RELEASE_TAG" --notes-file CHANGELOG.md
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

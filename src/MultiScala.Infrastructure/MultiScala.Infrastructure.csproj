@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.14" />
+    <PackageReference Include="QRCoder" Version="1.9.0" />
+    <EmbeddedResource Include="Assets/update-trust-public.pem" LogicalName="MultiScala.Infrastructure.Assets.update-trust-public.pem" />
+  </ItemGroup>
+</Project>

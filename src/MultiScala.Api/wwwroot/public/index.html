@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#061a33">
+  <title>Escalas publicadas · MultiScala</title>
+  <link rel="stylesheet" href="./public.css?v=0.3.0-holidays-20261214-1">
+  <link rel="stylesheet" href="./public-enhancements.css?v=0.3.0-layout-20261213-1">
+  <script src="./public.js?v=0.3.0-holidays-20261214-1" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/public/" aria-label="MultiScala — início da consulta pública">
+      <img src="./assets/multiscala-logo.png" width="1536" height="1024" alt="Logomarca oficial do MultiScala, em azul e branco">
+    </a>
+    <span class="public-label">Consulta pública</span>
+  </header>
+  <main class="page">
+    <section class="intro" aria-labelledby="page-title">
+      <p class="eyebrow">ESCALAS PUBLICADAS</p>
+      <h1 id="page-title">Consulte sua escala</h1>
+      <p class="lede">Veja as escalas oficiais disponibilizadas pela empresa para este período.</p>
+    </section>
+
+    <form id="search-form" class="filters" aria-label="Filtros da consulta">
+      <label class="field" for="month"><span>Mês</span>
+        <select id="month" name="month">
+          <option value="1">Janeiro</option><option value="2">Fevereiro</option><option value="3">Março</option>
+          <option value="4">Abril</option><option value="5">Maio</option><option value="6">Junho</option>
+          <option value="7">Julho</option><option value="8">Agosto</option><option value="9">Setembro</option>
+          <option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option>
+        </select>
+      </label>
+      <label class="field" for="year"><span>Ano</span>
+        <input id="year" name="year" type="number" inputmode="numeric" min="2020" max="2100" required>
+      </label>
+      <label class="field" for="department"><span>Setor</span>
+        <select id="department" name="department"><option value="">Todos os setores</option></select>
+      </label>
+      <label class="field employee-filter" for="employee"><span>Colaborador <span class="optional">(opcional)</span></span>
+        <input id="employee" name="employee" type="search" autocomplete="off" placeholder="Digite um nome">
+      </label>
+      <label class="field" for="date"><span>Data <span class="optional">(opcional)</span></span>
+        <input id="date" name="date" type="date">
+      </label>
+      <label class="field time-filter" for="schedule-time"><span>Horário <span class="optional">(opcional)</span></span>
+        <input id="schedule-time" name="schedule-time" type="search" autocomplete="off" placeholder="Ex.: 08:00 ou 08:00–17:00" aria-label="Filtrar escalas pelo horário publicado">
+      </label>
+      <label class="field" for="format"><span>Visualização</span>
+        <select id="format" name="format"><option value="calendar">Calendário</option><option value="matrix">Matriz</option></select>
+      </label>
+      <button class="button" type="submit">Consultar escalas</button>
+    </form>
+
+    <div id="status" class="status" role="status" aria-live="polite" aria-atomic="true">Selecione um período para consultar as escalas publicadas.</div>
+    <section id="results" class="results" aria-label="Resultados da consulta"></section>
+    <p class="privacy-note">Esta página exibe apenas informações de escalas que foram publicadas pela administração.</p>
+  </main>
+  <footer class="site-footer"><span>MultiScala <span class="version-label">· versão <span id="app-version">carregando</span></span></span><span>Consulta de escalas · <span id="footer-year"></span></span></footer>
+</body>
+</html>

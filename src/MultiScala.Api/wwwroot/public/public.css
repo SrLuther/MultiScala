@@ -1,0 +1,120 @@
+:root{color-scheme:light;--navy:#061a33;--blue:#087ee5;--blue-dark:#075bb0;--ink:#172b40;--muted:#6d7b8a;--line:#dce5ec;--paper:#fff;--canvas:#f3f6f9;--green:#1b7651;--green-soft:#e5f4ec;--off:#f1f3f5;--shadow:0 12px 35px #0b2c4910;font-family:Inter,"Segoe UI",Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);min-width:320px}button,input,select{font:inherit}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #4ca9f1;outline-offset:2px}.site-header{height:84px;padding:10px clamp(18px,5vw,70px);display:flex;align-items:center;justify-content:space-between;background:var(--navy);color:#fff}.brand{display:inline-flex;align-items:center}.brand img{display:block;width:105px;height:70px;object-fit:contain;border-radius:7px;background:#061a33}.public-label{font-size:11px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:#d9e9f6;border:1px solid #ffffff38;border-radius:999px;padding:8px 12px}.page{width:min(1120px,100%);margin:0 auto;padding:44px 24px 60px}.intro{margin-bottom:24px}.eyebrow{font-size:10px;font-weight:850;color:var(--blue-dark);letter-spacing:.18em;margin:0 0 8px}.intro h1{font-size:clamp(30px,4vw,42px);line-height:1.08;letter-spacing:-.05em;margin:0 0 9px;color:var(--navy)}.lede{font-size:14px;color:var(--muted);line-height:1.6;margin:0}.filters{display:flex;align-items:flex-end;gap:12px;padding:18px;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}.field{display:grid;gap:6px;min-width:125px}.field>span{font-size:11px;font-weight:750;color:#566a7c}.optional{font-weight:500;color:#8997a4}.field input,.field select{height:43px;width:100%;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);padding:0 11px}.employee-filter{flex:1;min-width:180px}.button{border:0;border-radius:9px;background:var(--blue-dark);color:#fff;min-height:43px;padding:0 17px;font-weight:750;font-size:12px;transition:background .15s}.button:hover{background:#064b91}.button:disabled{opacity:.6;cursor:wait}.status{margin:20px 0 12px;padding:12px 14px;color:var(--muted);font-size:12px;border-radius:9px}.status.loading{background:#e8f2fb;color:#165482}.status.error{background:#fff0ee;color:#a1342e}.status.success{background:var(--green-soft);color:#256548}.results{display:grid;gap:16px}.result-card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--shadow)}.result-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:18px}.result-head h2{font-size:17px;letter-spacing:-.025em;margin:0 0 5px}.result-head p{font-size:11px;color:var(--muted);margin:0}.badge{font-size:10px;font-weight:800;color:#236b4c;background:var(--green-soft);border-radius:999px;padding:6px 9px;white-space:nowrap}.calendar-wrap{overflow-x:auto}.calendar{display:grid;grid-template-columns:repeat(7,minmax(76px,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);min-width:580px}.calendar-cell{min-height:74px;background:#fff;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px}.calendar-cell.heading{min-height:auto;background:#f7f9fb;color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}.calendar-cell .number{font-size:11px;font-weight:800}.calendar-cell .count{display:block;margin-top:9px;font-size:9px;color:#2d7253;background:#e9f5ee;border-radius:5px;padding:4px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.entries-title{font-size:13px;margin:20px 0 10px}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:9px}table{width:100%;border-collapse:collapse;min-width:540px}th{text-align:left;padding:10px 12px;background:#f8fafb;color:#718091;text-transform:uppercase;letter-spacing:.1em;font-size:9px}td{padding:10px 12px;border-top:1px solid #edf1f4;font-size:11px}tbody tr:first-child td{border-top:0}.tag{display:inline-flex;align-items:center;border-radius:999px;padding:5px 8px;font-size:10px;font-weight:750}.tag.work{background:var(--green-soft);color:#226748}.tag.off{background:#eef1f4;color:#596a7b}.empty{padding:26px 16px;border:1px dashed #cbd6df;border-radius:12px;text-align:center;color:var(--muted);font-size:12px;line-height:1.6}.empty strong{display:block;color:var(--navy);font-size:14px;margin-bottom:5px}.privacy-note{margin:22px 0 0;color:#8995a0;font-size:10px;line-height:1.5}.site-footer{border-top:1px solid var(--line);padding:17px clamp(18px,5vw,70px);display:flex;align-items:center;justify-content:space-between;color:#84919c;font-size:10px}.site-footer span:first-child{font-weight:800;color:#526578;letter-spacing:.04em}
+@media(max-width:720px){.site-header{height:74px;padding:8px 16px}.brand img{width:90px;height:60px}.page{padding:30px 15px 44px}.filters{display:grid;grid-template-columns:1fr 1fr;gap:11px;padding:14px}.employee-filter{grid-column:1/-1}.filters .button{grid-column:1/-1;width:100%}.field{min-width:0}.result-card{padding:14px}.result-head{margin-bottom:13px}.calendar{grid-template-columns:repeat(7,minmax(66px,1fr));min-width:462px}.calendar-cell{min-height:62px;padding:6px}.calendar-cell .count{font-size:8px}.site-footer{padding:14px 16px;gap:10px;flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
+/* Public schedule entries stay visible in every calendar cell; tooltips are supplemental only. */
+.calendar-cell:not(.heading){height:auto;min-height:82px;vertical-align:top}
+.calendar-cell .count{margin-top:5px}
+.calendar-entries{display:grid;gap:3px;list-style:none;padding:0;margin:6px 0 0;max-height:150px;overflow:auto;overscroll-behavior:contain}
+.calendar-entry{display:grid;gap:2px;border-radius:4px;padding:4px 5px;font-size:9px;line-height:1.25;overflow-wrap:anywhere}
+.calendar-entry.entry-work{background:var(--green-soft);color:#205f43}
+.calendar-entry.entry-off{background:#e8f1ff;color:#174775}
+.entry-employee{font-weight:750}
+.entry-status{font-size:8px}
+.calendar-no-entries{display:block;margin-top:8px;color:var(--muted);font-size:9px}
+.calendar-entries:focus-visible{outline:2px solid #4ca9f1;outline-offset:2px}
+.version-label{font-weight:500;letter-spacing:0;color:#84919c}
+@media(max-width:720px){.calendar-cell:not(.heading){min-height:76px;padding:5px}.calendar-entries{max-height:130px}.calendar-entry{padding:4px;font-size:8px}.entry-status{font-size:7px}}
+
+/* Viewport-bounded consultation layout; wide matrix scrolling stays inside its own region. */
+html,body{width:100%;max-width:100%;overflow-x:clip}
+body{min-width:0}
+.site-header{padding-inline:10px}
+.page{width:calc(100% - 20px);max-width:1800px;margin-inline:auto;padding:30px 0 44px;min-width:0}
+.intro,.status,.privacy-note,.results,.result-card,.result-head{min-width:0;max-width:100%}
+.results{grid-template-columns:minmax(0,1fr)}
+.page .result-card{width:100%;min-width:0;max-width:100%;padding:14px;overflow:hidden}
+.page form.filters{display:grid;width:100%;min-width:0;max-width:100%;grid-template-columns:minmax(100px,.8fr) minmax(75px,.55fr) minmax(125px,1fr) minmax(145px,1.3fr) minmax(110px,.8fr) minmax(130px,1fr) minmax(125px,.8fr) auto;gap:9px;padding:14px}
+.page form.filters .field{min-width:0;width:auto}
+.page form.filters input,.page form.filters select{min-width:0;max-width:100%}
+.page .calendar-wrap{width:100%;min-width:0;max-width:100%;overflow-x:clip}
+.page .calendar{width:100%;min-width:0;max-width:100%;grid-template-columns:repeat(7,minmax(0,1fr))}
+.page .calendar-cell{min-width:0;padding:6px 4px;overflow-wrap:anywhere}
+.page .calendar-cell.heading{justify-content:center;padding-inline:2px;font-size:clamp(7px,1vw,9px);letter-spacing:.04em}
+.page .calendar-entries{max-height:none;overflow:visible}
+.page .calendar-entry{min-width:0;overflow-wrap:anywhere;word-break:break-word}
+.calendar-mobile-list{display:none}
+.page .matrix-wrap{display:block;width:100%;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+.page .matrix-table{width:max-content;min-width:100%;max-width:none}
+.page .matrix-table tbody th[scope="row"]{width:145px;min-width:145px;max-width:190px;padding:4px 8px;background:#e8f0f7;color:#163a5b;font-weight:800;border-right:2px solid #c6d5e2;text-align:left}
+.page .matrix-table thead th:first-child{padding:6px 8px;background:#dce9f4;color:#163a5b;font-weight:850;border-right:2px solid #c6d5e2}
+.entry-occurrence{display:block;grid-column:1/-1;padding:4px 5px;border-radius:4px;background:#f0eaf6;color:#533a68;font-size:8px;line-height:1.35;overflow-wrap:anywhere}
+.entry-occurrence strong{font-weight:800}
+.occurrence-swatch,.matrix-occurrence-marker{display:inline-flex;align-items:center;justify-content:center;min-width:15px;height:15px;padding:0 3px;border-radius:4px;background:#eadff3;color:#4d2b68;border:1px solid #ccb7dc;font-size:8px;font-weight:900;line-height:1}
+.calendar-sunday-legend .occurrence-swatch{margin-left:10px;flex:none}
+.matrix-cell-content .matrix-occurrence-marker{flex:none}
+.entry-occurrence-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:16px;padding:0 4px;border-radius:3px;color:#fff;font-size:8px;font-weight:900;line-height:1;vertical-align:middle;margin-right:3px}
+.matrix-occurrence-badge{display:inline-flex;align-items:center;justify-content:center;min-width:14px;height:13px;padding:0 2px;border-radius:3px;color:#fff;font-size:7px;font-weight:900;line-height:1;flex:none}
+.site-footer{padding-inline:10px}
+@media(max-width:1100px){.page form.filters{grid-template-columns:repeat(3,minmax(0,1fr))}.page form.filters .employee-filter{grid-column:span 2}}
+@media(max-width:720px){
+  .site-header{height:70px;padding:6px 10px}
+  .brand img{width:82px;height:56px}
+  .page{padding:22px 0 32px}
+  .intro{margin-bottom:16px}
+  .intro h1{font-size:clamp(25px,7vw,34px)}
+  .page form.filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:11px}
+  .page form.filters .employee-filter{grid-column:1/-1}
+  .page form.filters .button{grid-column:1/-1;width:100%}
+  .page .result-card{padding:10px;border-radius:10px}
+  .result-head{flex-direction:column;align-items:flex-start;gap:7px;margin-bottom:12px}
+  .page .calendar-wrap{display:none}
+  .calendar-mobile-list{display:grid;gap:8px;min-width:0;width:100%}
+  .calendar-mobile-day{min-width:0;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff;overflow-wrap:anywhere}
+  .calendar-mobile-day.sunday{background:#fff7d7;border-color:#e8c65d}
+  .calendar-mobile-day>header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;color:var(--navy);font-size:12px}
+  .calendar-mobile-day>header span{color:var(--muted);font-size:9px;text-align:right}
+  .page .calendar-mobile-day .calendar-entries{display:grid;max-height:none;overflow:visible;margin-top:0}
+  .calendar-mobile-day .calendar-entry{grid-template-columns:minmax(0,1fr) auto;align-items:start;font-size:10px}
+  .calendar-mobile-day .entry-status{font-size:9px;text-align:right}
+  .calendar-mobile-day .entry-occurrence{grid-column:1/-1;font-size:9px}
+  .calendar-mobile-day .calendar-no-entries{margin-top:0}
+  .page .matrix-wrap{overflow-x:auto}
+  .page .matrix-table th:first-child,.page .matrix-table td:first-child{position:sticky;left:0;min-width:132px;width:132px;max-width:132px}
+  .page .matrix-table tbody th[scope="row"]{padding:3px 6px;font-size:10px}
+  .page .matrix-table th:not(:first-child),.page .matrix-table td:not(:first-child){min-width:40px;width:40px}
+  .site-footer{gap:8px;flex-wrap:wrap;padding-block:12px}
+}
+@media(max-width:380px){.page form.filters{grid-template-columns:minmax(0,1fr)}.page form.filters .field,.page form.filters .employee-filter,.page form.filters .button{grid-column:1}.public-label{font-size:9px;padding:6px 8px}}
+
+/* The holiday marker complements work/rest colors and the Sunday background. */
+.calendar-holiday,.matrix-holiday-marker{
+  color:#254866;
+  background:#e4effa;
+  border:1px solid #adc9e1;
+  border-radius:4px;
+  font-weight:750;
+}
+.calendar-holiday{
+  margin:4px 0;
+  padding:3px 5px;
+  font-size:10px;
+  line-height:1.3;
+  overflow-wrap:anywhere;
+}
+.calendar-mobile-day.holiday-day .calendar-holiday{margin:0 0 7px}
+.matrix-holiday-marker{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:16px;
+  height:15px;
+  padding-inline:3px;
+  font-size:9px;
+  line-height:1;
+  letter-spacing:normal;
+  text-transform:none;
+}
+.matrix-table thead .matrix-holiday .matrix-holiday-marker{margin-top:2px}
+.calendar-sunday-legend{flex-wrap:wrap}
+.holiday-date-list{
+  display:grid;
+  gap:3px;
+  margin:7px 0 0;
+  padding-left:18px;
+  color:#254866;
+  font-size:11px;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
