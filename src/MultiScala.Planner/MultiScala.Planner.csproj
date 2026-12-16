@@ -18,6 +18,15 @@
     <!-- Logo do programa, usado no cabeçalho do PDF da escala. -->
     <EmbeddedResource Include="..\MultiScala.Desktop\Assets\multiscala-logo.png" LogicalName="multiscala-logo.png" />
   </ItemGroup>
+  <!--
+    DLLs do Visual C++ exigidas pela biblioteca nativa do OR-Tools. Quando o empacotamento informa a pasta
+    oficial de redistribuíveis (-p:VcCrtDir=...), elas vão DENTRO do executável único e são extraídas na mesma
+    pasta do OR-Tools, para funcionar em máquinas sem o "Visual C++ Redistributable" e sem internet.
+  -->
+  <ItemGroup Condition="'$(VcCrtDir)' != ''">
+    <None Include="$(VcCrtDir)\msvcp140.dll;$(VcCrtDir)\vcruntime140.dll;$(VcCrtDir)\vcruntime140_1.dll"
+          CopyToPublishDirectory="PreserveNewest" CopyToOutputDirectory="Never" Link="%(Filename)%(Extension)" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\MultiScala.Data\MultiScala.Data.csproj" />
     <ProjectReference Include="..\MultiScala.Engine\MultiScala.Engine.csproj" />

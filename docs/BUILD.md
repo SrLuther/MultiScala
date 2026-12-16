@@ -40,3 +40,15 @@ dotnet run --project tests/MultiScala.RetroactiveRest.SmokeTests/MultiScala.Retr
 ```
 
 Os harnesses cobrem API/autorização, SQLite backup/verify/restore, PDF, manifesto assinado em fixture, staging, QR offline e confirmação/escopo de Firewall por runner falso. Não provam mudança real do Firewall, update real, qualidade visual abrangente de PDF, acesso em segundo dispositivo, ciclo do desktop, nem instalação em Windows limpo. Consulte [TESTING.md](./TESTING.md).
+
+## Pacote portátil do MultiScala Planner (novo motor, prévia)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\empacotar-planner.ps1
+```
+
+Gera `artifacts\MultiScala-Planner-<versão>-win-x64.zip` (com `.sha256`). O executável é único e autocontido:
+leva o .NET, a interface, o SQLite, o OR-Tools e as DLLs do Visual C++ exigidas pelo OR-Tools, extraídas em
+`%TEMP%\.net\MultiScala.Planner\` na primeira execução. Não precisa de internet nem de instalação; requer
+Windows 10 ou 11 de 64 bits. Para montar o pacote é preciso o Visual Studio (ou Build Tools) com C++ instalado,
+de onde vêm as DLLs do Visual C++.

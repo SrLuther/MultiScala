@@ -2,6 +2,17 @@
 
 Este arquivo registra mudanças reais; funcionalidades planejadas ou dependentes de ambiente permanecem em pendências. A versão segue SemVer e sua única fonte é [`Directory.Build.props`](./Directory.Build.props).
 
+## [0.5.0-dev.7] - 2026-12-16 — Pacote para máquinas sem internet
+
+### Adicionado
+- `tools/empacotar-planner.ps1`: gera o pacote portátil com todas as dependências dentro de um único executável (o .NET, a interface, o SQLite, o OR-Tools e as DLLs do Visual C++ que o OR-Tools exige: `msvcp140`, `vcruntime140`, `vcruntime140_1`, da pasta oficial de redistribuíveis do Visual Studio), roda o autoteste e monta o ZIP com SHA-256.
+
+### Corrigido
+- O pacote dependia do "Visual C++ Redistributable" instalado no Windows: sem ele o motor não carregaria. Conferido que o executável passa a carregar as DLLs do Visual C++ de dentro do próprio pacote, mesmo com cópias presentes no Windows.
+
+### Pendente
+- Teste numa máquina Windows limpa (sem Visual C++ e sem internet) ainda não executado.
+
 ## [0.5.0-dev.6] - 2026-12-16 — Posição dos logos no PDF
 
 ### Alterado
