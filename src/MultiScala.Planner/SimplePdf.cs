@@ -179,19 +179,20 @@ internal static class SchedulePdf
         string? programImg, JpegImage? programLogo, string? companyImg, JpegImage? companyLogo, string? part)
     {
         const float logoH = 46, y0 = 22;
+        // Logo da empresa à esquerda (destaque), logo do MultiScala à direita.
         var x = Left;
-        if (programImg is not null && programLogo is not null)
-        {
-            var w = logoH * programLogo.Width / programLogo.Height;
-            page.Image(programImg, x, y0, w, logoH);
-            x += w + 14;
-        }
-        var right = SimplePdf.PageWidth - Left;
         if (companyImg is not null && companyLogo is not null)
         {
             var w = Math.Min(160, logoH * companyLogo.Width / companyLogo.Height);
             var h = w * companyLogo.Height / companyLogo.Width;
-            page.Image(companyImg, right - w, y0 + (logoH - h) / 2, w, h);
+            page.Image(companyImg, x, y0 + (logoH - h) / 2, w, h);
+            x += w + 14;
+        }
+        var right = SimplePdf.PageWidth - Left;
+        if (programImg is not null && programLogo is not null)
+        {
+            var w = logoH * programLogo.Width / programLogo.Height;
+            page.Image(programImg, right - w, y0, w, logoH);
             right -= w + 14;
         }
         if (!string.IsNullOrWhiteSpace(company)) page.Text(x, y0 + 12, 12, company, bold: true);

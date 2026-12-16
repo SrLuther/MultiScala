@@ -2,6 +2,11 @@
 
 Este arquivo registra mudanças reais; funcionalidades planejadas ou dependentes de ambiente permanecem em pendências. A versão segue SemVer e sua única fonte é [`Directory.Build.props`](./Directory.Build.props).
 
+## [0.5.0-dev.6] - 2026-12-16 — Posição dos logos no PDF
+
+### Alterado
+- PDF: logo da empresa passa para a esquerda do cabeçalho (ao lado do nome da empresa) e o logo do MultiScala para a direita.
+
 ## [0.5.0-dev.5] - 2026-12-16 — Legendas
 
 ### Alterado
