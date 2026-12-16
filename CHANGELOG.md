@@ -2,6 +2,17 @@
 
 Este arquivo registra mudanças reais; funcionalidades planejadas ou dependentes de ambiente permanecem em pendências. A versão segue SemVer e sua única fonte é [`Directory.Build.props`](./Directory.Build.props).
 
+## [1.0.1] - 2026-12-16
+
+### Corrigido
+- Janela "Como a empresa funciona neste dia?" (feriados): tinha altura fixa e cortava o campo "Vale para" e os botões Salvar/Cancelar. Agora se ajusta ao conteúdo (quantidade de setores, fonte e escala do Windows) e não deixa mais espaço vazio entre as opções.
+
+### Adicionado
+- Opção técnica `--captura-feriado <arquivo.png>` para conferência visual automatizada dessa janela.
+
+### Testes
+- Build sem avisos; `dotnet format --verify-no-changes` sem pendências; janela conferida por captura com uma cópia do banco em uso; autoteste do executável publicado aprovado. Motor, validador e dados não mudaram (resultados da 1.0.0 continuam válidos).
+
 ## [1.0.0] - 2026-12-16 — MultiScala Planner (novo motor de escalas)
 
 Primeira versão estável do novo núcleo, aprovada pelo proprietário do projeto para uso. Reúne as prévias

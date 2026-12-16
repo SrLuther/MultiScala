@@ -223,8 +223,8 @@ internal sealed class HolidayDialog : Form
     private readonly RadioButton _closed = new() { Text = "Sem expediente (ninguém trabalha)", AutoSize = true };
     private readonly ComboBox _scope = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 260 };
     private readonly Dictionary<long, NumericUpDown> _qty = [];
-    private readonly Panel _reducedPanel = new() { AutoSize = true };
-    private readonly Panel _closedPanel = new() { AutoSize = true };
+    private readonly Panel _reducedPanel = new() { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = new Padding(0) };
+    private readonly Panel _closedPanel = new() { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = new Padding(0) };
 
     private HolidayDialog(HolidayView h, IReadOnlyList<SectorRow> sectors)
     {
@@ -235,14 +235,25 @@ internal sealed class HolidayDialog : Form
         MaximizeBox = false;
         MinimizeBox = false;
         ShowInTaskbar = false;
-        ClientSize = new Size(480, 120 + sectors.Count * 30 + 100);
+        // A janela se ajusta ao conteúdo (quantidade de setores, fonte e escala do Windows): nada fica cortado.
+        AutoSize = true;
+        AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        MinimumSize = new Size(440, 0);
 
-        var flow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(12) };
+        var flow = new FlowLayoutPanel
+        {
+            Location = new Point(0, 0),
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            Padding = new Padding(12)
+        };
         flow.Controls.Add(Ui.Lbl("Como a empresa funciona neste dia?", bold: true));
         flow.Controls.Add(_normal);
 
         flow.Controls.Add(_reduced);
-        var rp = new TableLayoutPanel { ColumnCount = 2, AutoSize = true, Padding = new Padding(24, 0, 0, 0) };
+        var rp = new TableLayoutPanel { ColumnCount = 2, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Padding = new Padding(24, 0, 0, 0) };
         var existing = h.Rows.Where(r => r.Mode == HolidayMode.EquipeReduzida).ToDictionary(r => r.SectorId ?? 0, r => r.ReducedHeadcount ?? 0);
         foreach (var s in sectors)
         {
@@ -286,6 +297,18 @@ internal sealed class HolidayDialog : Form
         _reduced.CheckedChanged += (_, _) => Toggle();
         _closed.CheckedChanged += (_, _) => Toggle();
         Toggle();
+    }
+
+    /// <summary>Conferência visual automatizada (--captura-feriado): desenha a janela num PNG sem mostrá-la.</summary>
+    internal static void CaptureToPng(HolidayView h, IReadOnlyList<SectorRow> sectors, string path)
+    {
+        using var d = new HolidayDialog(h, sectors) { StartPosition = FormStartPosition.Manual, Location = new Point(-20000, -20000), ShowInTaskbar = false };
+        d.Show();
+        Application.DoEvents();
+        using var bmp = new Bitmap(d.Width, d.Height);
+        d.DrawToBitmap(bmp, new Rectangle(0, 0, bmp.Width, bmp.Height));
+        bmp.Save(path, System.Drawing.Imaging.ImageFormat.Png);
+        d.Close();
     }
 
     public static HolidayChoice? Ask(IWin32Window? owner, HolidayView h, IReadOnlyList<SectorRow> sectors)

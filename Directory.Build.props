@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <!-- Single source of truth for every project assembly and package. -->
-    <MultiScalaVersion>1.0.0</MultiScalaVersion>
+    <MultiScalaVersion>1.0.1</MultiScalaVersion>
     <!-- Sufixo de pré-lançamento (ex.: dev.1). Vazio = versão estável. -->
     <MultiScalaVersionSuffix></MultiScalaVersionSuffix>
     <Version Condition="'$(MultiScalaVersionSuffix)' == ''">$(MultiScalaVersion)</Version>
