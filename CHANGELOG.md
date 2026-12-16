@@ -2,6 +2,11 @@
 
 Este arquivo registra mudanças reais; funcionalidades planejadas ou dependentes de ambiente permanecem em pendências. A versão segue SemVer e sua única fonte é [`Directory.Build.props`](./Directory.Build.props).
 
+## [0.5.0-dev.8] - 2026-12-16 — Ícone do programa
+
+### Adicionado
+- Ícone do MultiScala no executável, na barra de título da janela e na barra de tarefas (`src/MultiScala.Planner/Assets/multiscala-planner.ico`, gerado a partir do ícone existente: logo completo nos tamanhos grandes, símbolo "MS" nos tamanhos de 16 a 32 px para ficar legível).
+
 ## [0.5.0-dev.7] - 2026-12-16 — Pacote para máquinas sem internet
 
 ### Adicionado

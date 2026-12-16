@@ -13,10 +13,14 @@
     <NoWarn>$(NoWarn);WFO1000</NoWarn>
     <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
     <ApplicationDefaultFont>Segoe UI, 9.5pt</ApplicationDefaultFont>
+    <!-- Ícone do executável (Explorer, barra de tarefas): logo completo nos tamanhos grandes, símbolo "MS" nos pequenos. -->
+    <ApplicationIcon>Assets\multiscala-planner.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <!-- Logo do programa, usado no cabeçalho do PDF da escala. -->
     <EmbeddedResource Include="..\MultiScala.Desktop\Assets\multiscala-logo.png" LogicalName="multiscala-logo.png" />
+    <!-- Ícone das janelas (barra de título). -->
+    <EmbeddedResource Include="Assets\multiscala-planner.ico" LogicalName="multiscala-planner.ico" />
   </ItemGroup>
   <!--
     DLLs do Visual C++ exigidas pela biblioteca nativa do OR-Tools. Quando o empacotamento informa a pasta

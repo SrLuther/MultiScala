@@ -26,6 +26,16 @@ internal static class Logos
         return _program = Resize(img, 360);
     }
 
+    private static Icon? _icon;
+
+    /// <summary>Ícone do MultiScala para a barra de título das janelas.</summary>
+    public static Icon? AppIcon()
+    {
+        if (_icon is not null) return _icon;
+        using var stream = typeof(Logos).Assembly.GetManifestResourceStream("multiscala-planner.ico");
+        return stream is null ? null : _icon = new Icon(stream);
+    }
+
     /// <summary>Logo do programa para o PDF.</summary>
     public static JpegImage? Program() => ProgramImage() is { } img ? FlattenToJpeg(img) : null;
 

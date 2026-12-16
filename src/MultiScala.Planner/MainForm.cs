@@ -15,6 +15,7 @@ internal sealed class MainForm : Form
         _app = app;
         _startTab = startTab;
         Text = "MultiScala — prévia do novo motor";
+        Icon = Logos.AppIcon() ?? Icon;
         Font = Ui.Normal;
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(1000, 640);
