@@ -2,6 +2,29 @@
 
 Este arquivo registra mudanças reais; funcionalidades planejadas ou dependentes de ambiente permanecem em pendências. A versão segue SemVer e sua única fonte é [`Directory.Build.props`](./Directory.Build.props).
 
+## [1.1.0] - 2026-12-16
+
+### Adicionado
+- **Ajuste inicial** (botão na aba Gerar escala): antes da primeira escala, informe dia a dia como foram os últimos dias do mês anterior — Trabalho, Folga, Retroativa, Férias, Licença, Afastamento ou Ausência especial. Cobre a semana anterior à escala até o último dia do mês (ex.: 20/12 a 31/12 para janeiro/2027).
+  - Os dias que aparecem na primeira semana da nova escala (ex.: 27/12 a 31/12) ficam exatamente como informados; férias e afastamentos viram ausências.
+  - A semana anterior serve para a continuidade: dias seguidos já trabalhados, domingo trabalhado e equipe que fez o último domingo.
+  - Dias deixados em "—" ficam livres para o motor. Atalhos: "Dias vazios = Trabalho", marcar várias células de uma vez e Delete para limpar.
+  - Vale só enquanto o mês anterior não tem escala publicada no programa; depois, a escala publicada assume esse papel.
+- Ao gerar a primeira escala sem ajuste inicial, o programa pergunta se você quer fazê-lo (Sim / Gerar sem ajuste / Cancelar), e o Painel mostra a pendência.
+- Opção técnica `--captura-ajuste <arquivo.png>` para conferência visual da janela.
+
+### Alterado
+- Banco de dados no esquema 2 (tabela `InitialDays`). Bancos da 1.0.x são atualizados automaticamente ao abrir, com cópia de segurança verificada antes em `backups\`. Depois de atualizado, o banco não abre mais na 1.0.x.
+- `docs/motor/REGRAS_FORMAIS.md` §1: origem dos dias antes do dia 1 e da continuidade.
+
+### Observação
+- Os dias informados seguem as mesmas regras dos demais (inclusive cobertura mínima por turno). Se a realidade informada não atingir o mínimo em algum dia, a conferência antes de gerar aponta o dia e a regra.
+
+### Testes
+- Dados 24/24 (novos: ajuste inicial vira células fixas, ausências e continuidade; complementa a situação inicial sem somar em dobro; é ignorado com mês anterior publicado; salvar substitui o intervalo e audita; migração do esquema 1 para o 2 com backup e sem perda de dados).
+- Integração 3/3 (novo: primeira escala de janeiro gerada e aprovada pelo validador a partir do fim de dezembro informado, com uma pessoa de férias).
+- Build Release sem avisos; `dotnet format --verify-no-changes` sem pendências; janela conferida por captura com uma cópia do banco em uso (migração aplicada na cópia). Motor e validador não mudaram.
+
 ## [1.0.2] - 2026-12-16
 
 ### Adicionado

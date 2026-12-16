@@ -25,8 +25,13 @@ public sealed class ScheduleRequestBuilder(MultiScalaStore store)
         var employees = employeeRows.Select(e => new EmployeeInput(Id(e.Id), e.Name, Id(e.SectorId), e.GroupId is { } g ? Id(g) : "", e.SundayTeamId is { } t ? Id(t) : null,
             e.RetroWeekStart, e.RetroDay, e.Role)).ToList();
 
-        var absences = store.ListAbsences().Where(a => activeIds.Contains(a.EmployeeId) && a.End >= horizon.Start && a.Start <= horizon.End)
-            .Select(a => new AbsenceInput(Id(a.Id), Id(a.EmployeeId), a.Start, a.End, a.Kind, a.Label)).ToList();
+        var previous = PreviousPublished(year, month);
+        // Ajuste inicial: só vale enquanto o mês anterior não tem escala publicada.
+        var seed = previous is null ? InitialDays(year, month).Where(d => activeIds.Contains(d.EmployeeId)).ToList() : [];
+
+        var registered = store.ListAbsences().Where(a => activeIds.Contains(a.EmployeeId) && a.End >= horizon.Start && a.Start <= horizon.End).ToList();
+        var absences = registered.Concat(SeedAbsences(seed, horizon.Start, day1, registered))
+            .Select(a => new AbsenceInput(a.Id == 0 ? $"inicial-{a.EmployeeId}-{a.Start:yyyyMMdd}" : Id(a.Id), Id(a.EmployeeId), a.Start, a.End, a.Kind, a.Label)).ToList();
 
         var specialDays = store.ListSpecialDays().Where(d => d.Date >= horizon.Start && d.Date <= horizon.End)
             .Select(d => new SpecialDayInput(d.Date, d.Name, d.Mode, d.SectorId is { } s ? Id(s) : null, d.ReducedHeadcount)).Distinct().ToList();
@@ -37,7 +42,6 @@ public sealed class ScheduleRequestBuilder(MultiScalaStore store)
         var exceptions = store.ListExceptions(year, month)
             .Select(x => new AuthorizedException(x.RuleCode, x.EmployeeId is { } e ? Id(e) : null, x.Date, x.SectorId is { } s ? Id(s) : null, x.Justification)).ToList();
 
-        var previous = PreviousPublished(year, month);
         var draft = store.GetSchedule(year, month);
 
         // Fixas: última semana já publicada do mês anterior + células fixadas pelo administrador no rascunho.
@@ -48,6 +52,8 @@ public sealed class ScheduleRequestBuilder(MultiScalaStore store)
                 var kind = previous.EffectiveKind(c);
                 if (IsPlanned(kind) && activeIds.Contains(long.Parse(c.EmployeeId, CultureInfo.InvariantCulture))) fixedCells[(c.EmployeeId, c.Date)] = new CellAssignment(c.EmployeeId, c.Date, kind);
             }
+        foreach (var d in seed.Where(d => d.Date >= horizon.Start && d.Date < day1 && ToDayKind(d.Kind) is DayKind k && IsPlanned(k)))
+            fixedCells[(Id(d.EmployeeId), d.Date)] = new CellAssignment(Id(d.EmployeeId), d.Date, ToDayKind(d.Kind));
         if (draft is not null && draft.Header.Status == ScheduleStatus.Rascunho)
             foreach (var c in draft.Cells.Where(c => c.Flags.HasFlag(CellFlags.Fixada) && IsPlanned(c.Kind) && c.Date >= horizon.Start && c.Date <= horizon.End))
                 fixedCells[(c.EmployeeId, c.Date)] = new CellAssignment(c.EmployeeId, c.Date, c.Kind);
@@ -65,7 +71,64 @@ public sealed class ScheduleRequestBuilder(MultiScalaStore store)
 
         return new ScheduleRequest(year, month, sectors, employees, absences, specialDays, store.GetPolicies(), pairs,
             fixedCells.Values.OrderBy(c => c.Date).ThenBy(c => c.EmployeeId).ToList(), baseline.Values.OrderBy(c => c.Date).ThenBy(c => c.EmployeeId).ToList(),
-            [], exceptions, BuildContinuity(horizon, sectorRows, employeeRows, previous), options ?? new SolveOptions());
+            [], exceptions, BuildContinuity(horizon, sectorRows, employeeRows, previous, seed), options ?? new SolveOptions());
+    }
+
+    /// <summary>Intervalo do ajuste inicial: a semana inteira antes do horizonte (continuidade) até o último dia do mês anterior.</summary>
+    public static (DateOnly From, DateOnly To) InitialRange(int year, int month)
+    {
+        var day1 = new DateOnly(year, month, 1);
+        return (ScheduleHorizon.For(year, month).Start.AddDays(-7), day1.AddDays(-1));
+    }
+
+    /// <summary>Dias informados no ajuste inicial para gerar o mês (todos os colaboradores).</summary>
+    public IReadOnlyList<InitialDayRow> InitialDays(int year, int month)
+    {
+        var (from, to) = InitialRange(year, month);
+        return store.ListInitialDays(from, to);
+    }
+
+    /// <summary>Ausências vindas do ajuste inicial (Id 0) nos dias do horizonte antes do dia 1, quando o mês anterior não está publicado.</summary>
+    public IReadOnlyList<AbsenceRow> InitialAbsences(int year, int month)
+    {
+        if (PreviousPublished(year, month) is not null) return [];
+        var day1 = new DateOnly(year, month, 1);
+        var registered = store.ListAbsences();
+        return SeedAbsences(InitialDays(year, month), ScheduleHorizon.For(year, month).Start, day1, registered).ToList();
+    }
+
+    internal static DayKind ToDayKind(InitialDayKind k) => k switch
+    {
+        InitialDayKind.Trabalho => DayKind.Trabalho,
+        InitialDayKind.Folga => DayKind.Folga,
+        InitialDayKind.FolgaRetroativa => DayKind.FolgaRetroativa,
+        _ => DayKind.Ausencia,
+    };
+
+    private static AbsenceKind? ToAbsenceKind(InitialDayKind k) => k switch
+    {
+        InitialDayKind.Ferias => AbsenceKind.Ferias,
+        InitialDayKind.Licenca => AbsenceKind.Licenca,
+        InitialDayKind.Afastamento => AbsenceKind.Afastamento,
+        InitialDayKind.AusenciaEspecial => AbsenceKind.AusenciaEspecial,
+        _ => null,
+    };
+
+    /// <summary>Agrupa dias seguidos de ausência do ajuste inicial (no horizonte, antes do dia 1) em períodos; ignora dias já cobertos por ausência cadastrada.</summary>
+    private static IEnumerable<AbsenceRow> SeedAbsences(IReadOnlyList<InitialDayRow> seed, DateOnly horizonStart, DateOnly day1, IReadOnlyList<AbsenceRow> registered)
+    {
+        var days = seed.Where(d => d.Date >= horizonStart && d.Date < day1 && ToAbsenceKind(d.Kind) is not null
+                && !registered.Any(a => a.EmployeeId == d.EmployeeId && d.Date >= a.Start && d.Date <= a.End))
+            .OrderBy(d => d.EmployeeId).ThenBy(d => d.Date).ToList();
+        AbsenceRow? run = null;
+        foreach (var d in days)
+        {
+            var kind = ToAbsenceKind(d.Kind)!.Value;
+            if (run is not null && run.EmployeeId == d.EmployeeId && run.Kind == kind && run.End.AddDays(1) == d.Date) { run = run with { End = d.Date }; continue; }
+            if (run is not null) yield return run;
+            run = new AbsenceRow(0, d.EmployeeId, d.Date, d.Date, kind, "Ajuste inicial");
+        }
+        if (run is not null) yield return run;
     }
 
     /// <summary>Escala publicada do mês anterior, quando existe.</summary>
@@ -86,17 +149,21 @@ public sealed class ScheduleRequestBuilder(MultiScalaStore store)
     }
 
     private ContinuityState BuildContinuity(ScheduleHorizon horizon, IReadOnlyList<SectorRow> sectors, IReadOnlyList<EmployeeRow> employees,
-        ScheduleData? previous)
+        ScheduleData? previous, IReadOnlyList<InitialDayRow> seed)
     {
         var initialEmployees = store.ListEmployeeStates().ToDictionary(s => s.EmployeeId);
         var initialSectors = store.ListSectorStates().ToDictionary(s => s.SectorId);
+        // Histórico antes do horizonte: escala publicada do mês anterior ou, na falta dela, o ajuste inicial.
+        var fromSeed = previous is null;
+        var history = previous is not null
+            ? previous.Cells.Where(c => c.Date < horizon.Start).Select(c => (c.EmployeeId, c.Date, Kind: previous.EffectiveKind(c))).ToList()
+            : seed.Where(d => d.Date < horizon.Start).Select(d => (EmployeeId: Id(d.EmployeeId), d.Date, Kind: ToDayKind(d.Kind))).ToList();
         var kinds = new Dictionary<string, Dictionary<DateOnly, DayKind>>();
-        if (previous is not null)
-            foreach (var c in previous.Cells.Where(c => c.Date < horizon.Start))
-            {
-                if (!kinds.TryGetValue(c.EmployeeId, out var m)) kinds[c.EmployeeId] = m = [];
-                m[c.Date] = previous.EffectiveKind(c);
-            }
+        foreach (var (emp, date, kind) in history)
+        {
+            if (!kinds.TryGetValue(emp, out var m)) kinds[emp] = m = [];
+            m[date] = kind;
+        }
 
         var empResult = new List<EmployeeContinuity>();
         foreach (var e in employees)
@@ -105,15 +172,28 @@ public sealed class ScheduleRequestBuilder(MultiScalaStore store)
             if (kinds.TryGetValue(key, out var m) && m.Count > 0)
             {
                 int work = 0;
-                for (var d = horizon.Start.AddDays(-1); m.TryGetValue(d, out var k) && k == DayKind.Trabalho; d = d.AddDays(-1)) work++;
+                var w = horizon.Start.AddDays(-1);
+                for (; m.TryGetValue(w, out var k) && k == DayKind.Trabalho; w = w.AddDays(-1)) work++;
                 int seq = 0;
                 var sundays = new List<DayKind>();
                 for (var d = horizon.Start.AddDays(-7); m.ContainsKey(d) && sundays.Count < 4; d = d.AddDays(-7)) sundays.Add(m[d]);
                 foreach (var k in sundays) { if (k == DayKind.Trabalho) seq++; else break; }
                 var saturdays = new List<DayKind>();
                 for (var d = horizon.Start.AddDays(-1); m.ContainsKey(d) && saturdays.Count < 4; d = d.AddDays(-7)) saturdays.Add(m[d]);
-                empResult.Add(new EmployeeContinuity(key, work, seq, sundays.Count(k => k == DayKind.Trabalho),
-                    saturdays.Count(k => k is DayKind.Folga or DayKind.FolgaRetroativa), 0));
+                var recentSundays = sundays.Count(k => k == DayKind.Trabalho);
+                var recentSaturdaysOff = saturdays.Count(k => k is DayKind.Folga or DayKind.FolgaRetroativa);
+                var owed = 0;
+                // O ajuste inicial cobre só uma semana antes do horizonte: quando a sequência chega ao começo dele,
+                // a situação inicial cadastrada (mais longa) pode completar a informação, sem somar em dobro.
+                if (fromSeed && initialEmployees.TryGetValue(e.Id, out var st))
+                {
+                    if (!m.ContainsKey(w)) work = Math.Max(work, st.ConsecutiveWorkDays);
+                    if (seq == sundays.Count && seq > 0) seq = Math.Max(seq, st.ConsecutiveSundays);
+                    recentSundays = Math.Max(recentSundays, st.RecentSundays);
+                    recentSaturdaysOff = Math.Max(recentSaturdaysOff, st.RecentSaturdaysOff);
+                    owed = st.ExtraSundaysOwed;
+                }
+                empResult.Add(new EmployeeContinuity(key, work, seq, recentSundays, recentSaturdaysOff, owed));
             }
             else if (initialEmployees.TryGetValue(e.Id, out var s))
                 empResult.Add(new EmployeeContinuity(key, s.ConsecutiveWorkDays, s.ConsecutiveSundays, s.RecentSundays, s.RecentSaturdaysOff, s.ExtraSundaysOwed));
@@ -127,21 +207,22 @@ public sealed class ScheduleRequestBuilder(MultiScalaStore store)
             var sectorEmployees = employees.Where(e => e.SectorId == sector.Id).ToList();
             string? lastTeam = null;
             IReadOnlyList<string>? reduced = null;
-            if (previous is not null)
+            var sectorKeys = sectorEmployees.Select(e => Id(e.Id)).ToHashSet();
+            var sectorHistory = history.Where(h => sectorKeys.Contains(h.EmployeeId)).ToList();
+            if (sectorHistory.Count > 0)
             {
-                var sectorKeys = sectorEmployees.Select(e => Id(e.Id)).ToHashSet();
-                var worked = previous.Cells.Where(c => c.Date < horizon.Start && sectorKeys.Contains(c.EmployeeId) && previous.EffectiveKind(c) == DayKind.Trabalho).ToList();
-                var lastSunday = worked.Where(c => c.Date.DayOfWeek == DayOfWeek.Sunday).Select(c => c.Date).DefaultIfEmpty().Max();
+                var worked = sectorHistory.Where(h => h.Kind == DayKind.Trabalho).ToList();
+                var lastSunday = worked.Where(h => h.Date.DayOfWeek == DayOfWeek.Sunday).Select(h => h.Date).DefaultIfEmpty().Max();
                 if (lastSunday != default)
                 {
                     var teamOf = sectorEmployees.ToDictionary(e => Id(e.Id), e => e.SundayTeamId);
-                    var top = worked.Where(c => c.Date == lastSunday && teamOf[c.EmployeeId] is not null)
-                        .GroupBy(c => teamOf[c.EmployeeId]!.Value).OrderByDescending(g => g.Count()).FirstOrDefault();
+                    var top = worked.Where(h => h.Date == lastSunday && teamOf[h.EmployeeId] is not null)
+                        .GroupBy(h => teamOf[h.EmployeeId]!.Value).OrderByDescending(g => g.Count()).FirstOrDefault();
                     if (top is not null) lastTeam = Id(top.Key);
                 }
-                var holiday = specialDays.FirstOrDefault(d => (d.SectorId is null || d.SectorId == sector.Id) && previous.Cells.Any(c => c.Date == d.Date));
+                var holiday = specialDays.FirstOrDefault(d => (d.SectorId is null || d.SectorId == sector.Id) && sectorHistory.Any(h => h.Date == d.Date));
                 if (holiday is not null)
-                    reduced = worked.Where(c => c.Date == holiday.Date).Select(c => c.EmployeeId).ToList();
+                    reduced = worked.Where(h => h.Date == holiday.Date).Select(h => h.EmployeeId).ToList();
             }
             lastTeam ??= init?.LastSundayTeamId is { } t ? Id(t) : null;
             reduced ??= init?.LastReducedHolidayWorkers.Select(Id).ToList() ?? [];

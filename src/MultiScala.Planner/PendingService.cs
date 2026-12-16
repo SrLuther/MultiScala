@@ -11,6 +11,7 @@ internal sealed record PendingItem(PendingLevel Level, string Text, string Targe
 internal static class PendingService
 {
     public static string ConfirmKey(int year, int month) => $"LastWeekConfirmed.{year:D4}-{month:D2}";
+    public static string InitialSkippedKey(int year, int month) => $"InitialAdjustSkipped.{year:D4}-{month:D2}";
     public static string HolidaysKey(int year) => $"HolidaysReviewed.{year:D4}";
 
     public static List<PendingItem> Compute(AppState app)
@@ -84,8 +85,9 @@ internal static class PendingService
             if (prevHeader.Status != ScheduleStatus.Publicada)
                 list.Add(new PendingItem(PendingLevel.Aviso, $"A escala de {AppState.MonthLabelOf(prev.Year, prev.Month)} ainda não foi publicada; {label} será gerada com a situação inicial cadastrada.", "gerar"));
         }
-        else if (s.ListEmployeeStates().Count == 0 && active.Count > 0 && s.ListSchedules().Count == 0)
-            list.Add(new PendingItem(PendingLevel.Informacao, "Informe a situação antes do primeiro mês (dias seguidos trabalhados, último domingo) para a continuidade ficar correta.", "colaboradores"));
+        if (prevHeader is not { Status: ScheduleStatus.Publicada } && active.Count > 0 && s.GetScheduleHeader(year, month) is null
+            && app.Builder.InitialDays(year, month).Count == 0 && s.GetSetting(InitialSkippedKey(year, month)) != "1")
+            list.Add(new PendingItem(PendingLevel.Aviso, $"Faça o ajuste inicial: informe como foram os últimos dias de {AppState.MonthLabelOf(prev.Year, prev.Month)} (botão \"Ajuste inicial\" na aba Gerar escala) para {label} começar coerente com a realidade.", "gerar"));
 
         var header = s.GetScheduleHeader(year, month);
         if (header is null && !list.Any(p => p.Level == PendingLevel.Obrigatoria))

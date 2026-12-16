@@ -13,7 +13,7 @@ internal sealed class GeneratePage : PageBase
 {
     private const int DefaultTimeLimit = 10; // por setor (meta proposta; pendência 12.3)
 
-    private readonly Button _generate, _retry, _simulate, _validate, _publish, _pdf, _reopen, _cancel;
+    private readonly Button _initial, _generate, _retry, _simulate, _validate, _publish, _pdf, _reopen, _cancel;
     private readonly ProgressBar _progress = new() { Style = ProgressBarStyle.Marquee, Width = 120, Visible = false, MarqueeAnimationSpeed = 30, Margin = new Padding(8, 8, 0, 0) };
     private readonly Label _status = new() { AutoSize = true, Font = Ui.Bold, Margin = new Padding(0, 6, 0, 6) };
     private readonly Label _banner = new() { Dock = DockStyle.Top, AutoSize = false, Height = 52, Padding = new Padding(10, 6, 10, 6), Visible = false };
@@ -41,6 +41,7 @@ internal sealed class GeneratePage : PageBase
 
     public GeneratePage(AppState app) : base(app)
     {
+        _initial = Ui.Btn("Ajuste inicial", () => OpenInitialAdjust());
         _generate = Ui.Btn("Gerar rascunho", () => GenerateAsync(DefaultTimeLimit));
         _retry = Ui.Btn("Tentar por mais tempo", () => GenerateAsync(Math.Min(300, Math.Max(60, _lastTimeLimit * 4))));
         _simulate = Ui.Btn("Simular ajuste", SimulateAsync);
@@ -56,7 +57,7 @@ internal sealed class GeneratePage : PageBase
         var sectorLabel = Ui.Lbl("Setor:");
         sectorLabel.Margin = new Padding(8, 8, 2, 0);
         _sectorPick.SelectedIndexChanged += (_, _) => { if (!_fillingSectors) RenderGrid(); };
-        bar.Controls.AddRange([new MonthPicker(app), sectorLabel, _sectorPick, _generate, _retry, _simulate, _validate, _publish, _pdf, _reopen, _cancel, _progress]);
+        bar.Controls.AddRange([new MonthPicker(app), sectorLabel, _sectorPick, _initial, _generate, _retry, _simulate, _validate, _publish, _pdf, _reopen, _cancel, _progress]);
         bar.Controls.Cast<Control>().Skip(3).ToList().ForEach(c => c.Margin = new Padding(0, 0, 6, 4));
 
         _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None;
@@ -149,7 +150,7 @@ internal sealed class GeneratePage : PageBase
         _header = data?.Header;
         _cells = data?.Cells.ToList() ?? [];
         _map = _cells.ToDictionary(c => (c.EmployeeId, c.Date));
-        _absences = App.Store.ListAbsences().ToList();
+        _absences = App.Store.ListAbsences().Concat(App.Builder.InitialAbsences(App.Year, App.Month)).ToList();
         _names = App.Store.ListEmployees().ToDictionary(e => e.Id.ToString(CultureInfo.InvariantCulture), e => e.Name);
         FillSectors();
         _diags = [];
@@ -171,6 +172,9 @@ internal sealed class GeneratePage : PageBase
         };
         var has = _cells.Count > 0;
         _generate.Enabled = !_busy && !Published;
+        // Ajuste inicial: só faz sentido enquanto o mês anterior não tem escala publicada no programa.
+        _initial.Visible = App.Builder.PreviousPublished(App.Year, App.Month) is null;
+        _initial.Enabled = !_busy && !Published;
         _retry.Enabled = !_busy;
         _simulate.Enabled = !_busy && has && !Published;
         _validate.Enabled = !_busy && has;
@@ -432,6 +436,7 @@ internal sealed class GeneratePage : PageBase
             }
             if (_cells.Count > 0 && timeLimit == DefaultTimeLimit && !Ui.Confirm($"Já existe um rascunho de {App.MonthLabel}. Gerar de novo substitui o rascunho (as células que você fixou são mantidas). Continuar?")) return;
             if (!ConfirmLastWeek()) return;
+            if (!OfferInitialAdjust()) return;
 
             _lastTimeLimit = timeLimit;
             var request = App.Builder.Build(App.Year, App.Month, new SolveOptions(timeLimit));
@@ -500,6 +505,38 @@ internal sealed class GeneratePage : PageBase
         _banner.Text = text;
         _banner.BackColor = color;
         _banner.Visible = true;
+    }
+
+    private bool OpenInitialAdjust()
+    {
+        using var dlg = new InitialAdjustDialog(App);
+        return dlg.ShowDialog(FindForm()) == DialogResult.OK;
+    }
+
+    /// <summary>
+    /// Antes da primeira escala (mês anterior sem escala publicada e nada informado no ajuste inicial), oferece o ajuste inicial.
+    /// Retorna false se o usuário cancelar.
+    /// </summary>
+    private bool OfferInitialAdjust()
+    {
+        if (App.Builder.PreviousPublished(App.Year, App.Month) is not null) return true;
+        if (InitialAdjustDialog.CountInformed(App) > 0) return true;
+        if (App.Store.GetSetting(PendingService.InitialSkippedKey(App.Year, App.Month)) == "1") return true;
+        var prev = new DateOnly(App.Year, App.Month, 1).AddMonths(-1);
+        var answer = MessageBox.Show(FindForm(),
+            $"O programa ainda não sabe como terminou {AppState.MonthLabelOf(prev.Year, prev.Month)}.\n\n" +
+            $"Quer informar agora os últimos dias de {AppState.MonthLabelOf(prev.Year, prev.Month)} (quem trabalhou, folgou, estava de férias...)? " +
+            $"Assim a escala de {App.MonthLabel} já começa coerente com a realidade.\n\n" +
+            "Sim: abrir o ajuste inicial.\nNão: gerar sem ajuste (o programa decide esses dias; não pergunta de novo).\nCancelar: não gerar agora.",
+            "Ajuste inicial", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+        switch (answer)
+        {
+            case DialogResult.Yes: return OpenInitialAdjust();
+            case DialogResult.No:
+                App.Store.SetSetting(PendingService.InitialSkippedKey(App.Year, App.Month), "1");
+                return true;
+            default: return false;
+        }
     }
 
     /// <summary>Pede a confirmação da última semana do mês anterior (o realizado substitui o planejado). Retorna false se o usuário cancelar.</summary>

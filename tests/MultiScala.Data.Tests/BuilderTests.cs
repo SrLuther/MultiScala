@@ -132,6 +132,99 @@ public class BuilderTests
         Assert.Equal(ScheduleStatus.Rascunho, db.Store.GetScheduleHeader(2026, 12)!.Status);
     }
 
+    private static List<InitialDayRow> SeedInitial(TestDb.Seed s)
+    {
+        var days = new List<InitialDayRow>();
+        // Ana: trabalhou de 20/12 (domingo) a 26/12, folgou 27/12, retroativa 28/12, trabalhou 29 a 31/12.
+        for (var d = new DateOnly(2026, 12, 20); d <= new DateOnly(2026, 12, 26); d = d.AddDays(1)) days.Add(new(s.Emp1, d, InitialDayKind.Trabalho));
+        days.Add(new(s.Emp1, new DateOnly(2026, 12, 27), InitialDayKind.Folga));
+        days.Add(new(s.Emp1, new DateOnly(2026, 12, 28), InitialDayKind.FolgaRetroativa));
+        for (var d = new DateOnly(2026, 12, 29); d <= new DateOnly(2026, 12, 31); d = d.AddDays(1)) days.Add(new(s.Emp1, d, InitialDayKind.Trabalho));
+        // Bruno: folgou no domingo 20/12, demais dias da semana não informados, férias de 27/12 a 31/12.
+        days.Add(new(s.Emp2, new DateOnly(2026, 12, 20), InitialDayKind.Folga));
+        for (var d = new DateOnly(2026, 12, 27); d <= new DateOnly(2026, 12, 31); d = d.AddDays(1)) days.Add(new(s.Emp2, d, InitialDayKind.Ferias));
+        return days;
+    }
+
+    [Fact]
+    public void AjusteInicialViraCelulasFixasAusenciasEContinuidade()
+    {
+        using var db = new TestDb();
+        var s = db.SeedBasic(2027, 1);
+        var (from, to) = ScheduleRequestBuilder.InitialRange(2027, 1);
+        Assert.Equal((new DateOnly(2026, 12, 20), new DateOnly(2026, 12, 31)), (from, to));
+        db.Store.SaveInitialDays(from, to, SeedInitial(s));
+
+        var req = new ScheduleRequestBuilder(db.Store).Build(2027, 1);
+
+        // Ana: 27 a 31/12 fixados como informado; Bruno: férias viram ausência, não célula fixa.
+        Assert.Equal(5, req.FixedCells.Count);
+        Assert.All(req.FixedCells, c => Assert.Equal(s.Emp1.ToString(), c.EmployeeId));
+        Assert.Contains(req.FixedCells, c => c.Date == new DateOnly(2026, 12, 28) && c.Kind == DayKind.FolgaRetroativa);
+        var ferias = Assert.Single(req.Absences);
+        Assert.Equal((s.Emp2.ToString(), new DateOnly(2026, 12, 27), new DateOnly(2026, 12, 31), AbsenceKind.Ferias), (ferias.EmployeeId, ferias.Start, ferias.End, ferias.Kind));
+
+        var ana = req.Continuity.Employees.Single(e => e.EmployeeId == s.Emp1.ToString());
+        Assert.Equal(7, ana.ConsecutiveWorkDaysBeforeStart);         // 20 a 26/12
+        Assert.Equal(1, ana.ConsecutiveSundaysWorkedBeforeStart);     // 20/12
+        var bruno = req.Continuity.Employees.Single(e => e.EmployeeId == s.Emp2.ToString());
+        Assert.Equal(0, bruno.ConsecutiveWorkDaysBeforeStart);
+        Assert.Equal(0, bruno.ConsecutiveSundaysWorkedBeforeStart);
+        Assert.Equal(s.TeamA.ToString(), req.Continuity.Sectors.Single().LastSundayTeamId); // 20/12: Ana (equipe 1)
+
+        var shown = new ScheduleRequestBuilder(db.Store).InitialAbsences(2027, 1);
+        Assert.Equal(AbsenceKind.Ferias, Assert.Single(shown).Kind);
+    }
+
+    [Fact]
+    public void AjusteInicialCompletaComSituacaoInicialSemSomarEmDobro()
+    {
+        using var db = new TestDb();
+        var s = db.SeedBasic(2027, 1);
+        var (from, to) = ScheduleRequestBuilder.InitialRange(2027, 1);
+        db.Store.SaveInitialDays(from, to, SeedInitial(s));
+        db.Store.SaveEmployeeState(new EmployeeStateRow(s.Emp1, 10, 3, 3, 1, 1)); // sequência começou antes de 20/12
+        db.Store.SaveEmployeeState(new EmployeeStateRow(s.Emp2, 10, 3, 3, 1, 0)); // o ajuste mostra folga no domingo 20/12
+
+        var req = new ScheduleRequestBuilder(db.Store).Build(2027, 1);
+
+        var ana = req.Continuity.Employees.Single(e => e.EmployeeId == s.Emp1.ToString());
+        Assert.Equal(new EmployeeContinuity(s.Emp1.ToString(), 10, 3, 3, 1, 1), ana);
+        var bruno = req.Continuity.Employees.Single(e => e.EmployeeId == s.Emp2.ToString());
+        Assert.Equal(0, bruno.ConsecutiveSundaysWorkedBeforeStart); // o domingo informado de folga prevalece
+    }
+
+    [Fact]
+    public void AjusteInicialEIgnoradoQuandoOMesAnteriorEstaPublicado()
+    {
+        using var db = new TestDb();
+        var s = db.SeedBasic(2027, 1);
+        SeedDecember(db, s, publish: true);
+        var (from, to) = ScheduleRequestBuilder.InitialRange(2027, 1);
+        db.Store.SaveInitialDays(from, to, SeedInitial(s));
+
+        var builder = new ScheduleRequestBuilder(db.Store);
+        var req = builder.Build(2027, 1);
+
+        Assert.Equal(10, req.FixedCells.Count); // vêm da escala publicada
+        Assert.Empty(req.Absences);
+        Assert.Empty(builder.InitialAbsences(2027, 1));
+        Assert.Equal(20, req.Continuity.Employees.Single(e => e.EmployeeId == s.Emp1.ToString()).ConsecutiveWorkDaysBeforeStart);
+    }
+
+    [Fact]
+    public void SalvarAjusteInicialSubstituiOIntervaloEAudita()
+    {
+        using var db = new TestDb();
+        var s = db.SeedBasic(2027, 1);
+        var (from, to) = ScheduleRequestBuilder.InitialRange(2027, 1);
+        db.Store.SaveInitialDays(from, to, SeedInitial(s));
+        db.Store.SaveInitialDays(from, to, [new(s.Emp1, to, InitialDayKind.Folga)]);
+        Assert.Equal([new InitialDayRow(s.Emp1, to, InitialDayKind.Folga)], db.Store.ListInitialDays(from, to));
+        Assert.Contains(db.Store.ListAudit(), a => a.Action == "Ajuste inicial salvo");
+        Assert.Throws<ArgumentException>(() => db.Store.SaveInitialDays(from, to, [new(s.Emp1, to.AddDays(1), InitialDayKind.Folga)]));
+    }
+
     [Fact]
     public void RascunhoDoMesGeraBaseECelulasFixadasPeloAdministrador()
     {

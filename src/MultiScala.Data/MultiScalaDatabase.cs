@@ -25,7 +25,7 @@ public static class DatabasePaths
 /// <summary>Conexão única com o banco local, criação do esquema (versão 1) e migração com backup prévio verificado.</summary>
 public sealed partial class MultiScalaStore : IDisposable
 {
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 2;
     private readonly SqliteConnection _conn;
     private readonly object _sync = new();
 
@@ -75,16 +75,35 @@ public sealed partial class MultiScalaStore : IDisposable
             using var tx = _conn.BeginTransaction();
             foreach (var stmt in SchemaV1.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                 ExecInternal(stmt, tx);
+            foreach (var step in Migrations)
+                foreach (var stmt in step.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    ExecInternal(stmt, tx);
             ExecInternal($"PRAGMA user_version = {CurrentSchemaVersion}", tx);
             tx.Commit();
         }
         Audit("Banco criado", $"Esquema versão {CurrentSchemaVersion}.");
     }
 
+    /// <summary>Etapas de migração: o índice 0 leva do esquema 1 ao 2, e assim por diante. Bancos novos aplicam todas.</summary>
+    private static readonly string[] Migrations =
+    [
+        // 1 -> 2: ajuste inicial (dias do mês anterior informados antes da primeira escala)
+        "CREATE TABLE InitialDays(EmployeeId INTEGER NOT NULL REFERENCES Employees(Id) ON DELETE CASCADE, Date TEXT NOT NULL, Kind TEXT NOT NULL, PRIMARY KEY(EmployeeId, Date))",
+    ];
+
     private void Migrate(int from)
     {
-        // Sem migrações ainda: a versão 1 é a primeira. Novas etapas entram aqui (from -> from+1).
-        throw new InvalidOperationException($"Não há migração do esquema {from} para {CurrentSchemaVersion}.");
+        if (Migrations.Length != CurrentSchemaVersion - 1) throw new InvalidOperationException("Etapas de migração incompletas.");
+        lock (_sync)
+        {
+            using var tx = _conn.BeginTransaction();
+            for (var v = from; v < CurrentSchemaVersion; v++)
+                foreach (var stmt in Migrations[v - 1].Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    ExecInternal(stmt, tx);
+            ExecInternal($"PRAGMA user_version = {CurrentSchemaVersion}", tx);
+            tx.Commit();
+        }
+        Audit("Banco atualizado", $"Esquema {from} -> {CurrentSchemaVersion}; cópia de segurança: {MigrationBackupPath}");
     }
 
     /// <summary>Cópia consistente do banco (API de backup do SQLite) conferida com integrity_check. Remove a cópia se falhar.</summary>

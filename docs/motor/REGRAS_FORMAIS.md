@@ -15,6 +15,11 @@ conhece a legislação, CCT/ACT ou normas municipais e não certifica conformida
   até o sábado da semana que contém o último dia do mês. Sempre semanas completas.
 - Dias do horizonte fora do mês recebem a marca `ForaDoMes`.
 - Cada colaborador recebe exatamente **uma** célula por dia do horizonte.
+- Dias do horizonte antes do dia 1 e continuidade (dias seguidos, domingos, última equipe dominical) vêm da escala
+  **publicada** do mês anterior (com o realizado). Sem ela, vêm do **ajuste inicial** (desde a 1.1.0): o administrador
+  informa, para cada pessoa, os dias da semana anterior ao horizonte até o último dia do mês anterior. Trabalho, folga e
+  retroativa informados viram células fixas; férias, licença, afastamento e ausência especial viram ausências; dias não
+  informados ficam livres para o motor. Os dias informados seguem as mesmas regras dos demais (não há regra relaxada).
 
 ## 2. Classificação de cada dia de cada colaborador
 

@@ -365,6 +365,24 @@ public sealed partial class MultiScalaStore
     }
 
     // ---------- estado inicial (continuidade) ----------
+    /// <summary>Dias do ajuste inicial no intervalo (inclusive).</summary>
+    public IReadOnlyList<InitialDayRow> ListInitialDays(DateOnly from, DateOnly to) =>
+        Query("SELECT EmployeeId, Date, Kind FROM InitialDays WHERE Date >= @f AND Date <= @t ORDER BY EmployeeId, Date",
+            r => new InitialDayRow(r.GetInt64(0), D(r, 1), E<InitialDayKind>(r, 2)), P("@f", from), P("@t", to));
+
+    /// <summary>Substitui o ajuste inicial do intervalo pelos dias informados (dias não informados ficam livres para o motor).</summary>
+    public void SaveInitialDays(DateOnly from, DateOnly to, IReadOnlyList<InitialDayRow> days)
+    {
+        if (days.Any(d => d.Date < from || d.Date > to)) throw new ArgumentException("Há dias fora do intervalo do ajuste inicial.", nameof(days));
+        InTransaction(() =>
+        {
+            Exec("DELETE FROM InitialDays WHERE Date >= @f AND Date <= @t", P("@f", from), P("@t", to));
+            foreach (var d in days)
+                Exec("INSERT INTO InitialDays(EmployeeId, Date, Kind) VALUES(@e,@d,@k)", P("@e", d.EmployeeId), P("@d", d.Date), P("@k", d.Kind));
+            Audit("Ajuste inicial salvo", $"{days.Count} dia(s) informados entre {from:dd/MM/yyyy} e {to:dd/MM/yyyy}");
+        });
+    }
+
     public SectorStateRow? GetSectorState(long sectorId) =>
         Query("SELECT SectorId, LastSundayTeamId, LastReducedHolidayWorkers FROM InitialSectorState WHERE SectorId=@s",
             r => new SectorStateRow(r.GetInt64(0), LN(r, 1), r.GetString(2).Split(',', StringSplitOptions.RemoveEmptyEntries).Select(long.Parse).ToList()), P("@s", sectorId)).FirstOrDefault();

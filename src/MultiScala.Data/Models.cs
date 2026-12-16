@@ -17,6 +17,9 @@ public sealed record ExceptionRow(long Id, int Year, int Month, string RuleCode,
 public sealed record ScheduleRow(long Id, int Year, int Month, ScheduleStatus Status, DateTime CreatedAt, DateTime UpdatedAt, DateTime? PublishedAt);
 public sealed record SectorStateRow(long SectorId, long? LastSundayTeamId, IReadOnlyList<long> LastReducedHolidayWorkers);
 public sealed record EmployeeStateRow(long EmployeeId, int ConsecutiveWorkDays, int ConsecutiveSundays, int RecentSundays, int RecentSaturdaysOff, int ExtraSundaysOwed);
+/// <summary>Como foi um dia do mês anterior, informado no ajuste inicial (antes da primeira escala).</summary>
+public enum InitialDayKind { Trabalho, Folga, FolgaRetroativa, Ferias, Licenca, Afastamento, AusenciaEspecial }
+public sealed record InitialDayRow(long EmployeeId, DateOnly Date, InitialDayKind Kind);
 public sealed record AuditRow(long Id, DateTime At, string User, string Action, string Details);
 
 /// <summary>Escala gravada: cabeçalho, células e o que foi realmente cumprido (quando difere do planejado).</summary>

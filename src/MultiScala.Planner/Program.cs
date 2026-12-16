@@ -23,6 +23,7 @@ internal static class Program
         string? dbPath = null;
         var demo = args.Contains("--demo");
         var startTab = -1;
+        string? adjustCapture = null; // --captura-ajuste <arquivo.png>: desenha a janela de ajuste inicial e fecha
         string? holidayCapture = null; // --captura-feriado <arquivo.png>: desenha a janela de feriado e fecha
         string? capture = null; // --captura <arquivo.png>: desenha a janela num PNG e fecha (conferência visual automatizada)
         for (var i = 0; i < args.Length - 1; i++)
@@ -31,6 +32,7 @@ internal static class Program
             if (args[i] == "--aba" && int.TryParse(args[i + 1], out var tab)) startTab = tab;
             if (args[i] == "--captura") capture = args[i + 1];
             if (args[i] == "--captura-feriado") holidayCapture = args[i + 1];
+            if (args[i] == "--captura-ajuste") adjustCapture = args[i + 1];
         }
 
         MultiScalaStore store;
@@ -51,6 +53,12 @@ internal static class Program
             {
                 Application.EnableVisualStyles();
                 Pages.HolidayDialog.CaptureToPng(new Pages.HolidayView(new DateOnly(2027, 1, 1), "Confraternização Universal", true, []), store.ListSectors(), holidayCapture);
+                return;
+            }
+            if (adjustCapture is not null)
+            {
+                Application.EnableVisualStyles();
+                InitialAdjustDialog.CaptureToPng(state, adjustCapture);
                 return;
             }
             var form = new MainForm(state, startTab);

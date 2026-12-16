@@ -42,14 +42,41 @@ public sealed class TestDb : IDisposable
 public class SchemaTests
 {
     [Fact]
-    public void CriaEsquemaVersao1ComTodasAsTabelas()
+    public void CriaEsquemaAtualComTodasAsTabelas()
     {
         using var db = new TestDb();
-        Assert.Equal(1, db.Store.SchemaVersion);
+        Assert.Equal(MultiScalaStore.CurrentSchemaVersion, db.Store.SchemaVersion);
         var tables = db.Store.TableNames();
         foreach (var t in new[] { "Settings", "Sectors", "Shifts", "OperationalGroups", "MonthlyGroupShifts", "SundayTeams", "Employees", "SpecialAbsenceTypes", "Absences",
-                     "SpecialDays", "PairRules", "AuthorizedExceptions", "Schedules", "ScheduleCells", "InitialSectorState", "InitialEmployeeState", "AuditLog" })
+                     "SpecialDays", "PairRules", "AuthorizedExceptions", "Schedules", "ScheduleCells", "InitialSectorState", "InitialEmployeeState", "InitialDays", "AuditLog" })
             Assert.Contains(t, tables);
+    }
+
+    [Fact]
+    public void BancoDaVersao1EAtualizadoComCopiaDeSegurancaSemPerderDados()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "multiscala-tests-" + Guid.NewGuid().ToString("N"));
+        var path = Path.Combine(dir, "x.db");
+        using (var s = MultiScalaStore.Open(path)) s.SetCompanyName("Empresa Teste");
+        // Simula um banco criado pela 1.0.x (esquema 1, sem a tabela do ajuste inicial).
+        using (var c = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Pooling=False"))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "DROP TABLE InitialDays; PRAGMA user_version = 1;";
+            cmd.ExecuteNonQuery();
+        }
+        using (var s = MultiScalaStore.Open(path))
+        {
+            Assert.Equal(MultiScalaStore.CurrentSchemaVersion, s.SchemaVersion);
+            Assert.Contains("InitialDays", s.TableNames());
+            Assert.Equal("Empresa Teste", s.CompanyName);
+            Assert.NotNull(s.MigrationBackupPath);
+            Assert.True(File.Exists(s.MigrationBackupPath));
+            Assert.Contains(s.ListAudit(), a => a.Action == "Banco atualizado");
+        }
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        Directory.Delete(dir, true);
     }
 
     [Fact]

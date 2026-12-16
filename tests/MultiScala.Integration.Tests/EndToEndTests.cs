@@ -72,6 +72,47 @@ public sealed class EndToEndTests : IDisposable
     }
 
     [Fact]
+    public void Primeira_escala_usa_o_ajuste_inicial_do_fim_de_dezembro()
+    {
+        using var store = MultiScalaStore.Open(Path.Combine(_dir, "inicial.db"));
+        DemoData.Seed(store, 2026, 12);
+        // "Dezembro real" (feito fora do programa): uma pessoa de férias de 14/12 a 31/12, volta em janeiro.
+        var vacationer = store.ListEmployees().Single(e => e.Name == "Padaria 8"); // turno Manhã tem 4 pessoas para mínimo 2
+        var vacation = store.SaveAbsence(new AbsenceRow(0, vacationer.Id, new DateOnly(2026, 12, 14), new DateOnly(2026, 12, 31), AbsenceKind.Ferias, null));
+        var dec = GenerateValidated(store, 2026, 12);
+        store.DeleteAbsence(vacation); // no programa só existe o que o administrador digita no ajuste inicial
+        var (from, to) = ScheduleRequestBuilder.InitialRange(2027, 1);
+        var days = new List<InitialDayRow>();
+        foreach (var c in dec.Cells.Where(c => c.Date >= from && c.Date <= to))
+        {
+            InitialDayKind? k = c.Kind switch
+            {
+                DayKind.Trabalho => InitialDayKind.Trabalho,
+                DayKind.Folga => InitialDayKind.Folga,
+                DayKind.FolgaRetroativa => InitialDayKind.FolgaRetroativa,
+                DayKind.Ausencia => InitialDayKind.Ferias,
+                _ => null,
+            };
+            if (k is { } kind) days.Add(new(long.Parse(c.EmployeeId), c.Date, kind));
+        }
+        Assert.Contains(days, d => d.EmployeeId == vacationer.Id && d.Kind == InitialDayKind.Ferias);
+        store.SaveInitialDays(from, to, days);
+        Assert.Null(store.GetScheduleHeader(2026, 12)); // nenhuma escala de dezembro no programa
+        foreach (var sector in store.ListSectors())
+            store.SaveArrangement(2027, 1, sector.Id, store.GetArrangement(2026, 12).Where(g => store.ListGroups(sector.Id).Any(x => x.Id == g.Key)).ToDictionary());
+
+        var jan = GenerateValidated(store, 2027, 1);
+
+        var informed = days.ToDictionary(d => (d.EmployeeId.ToString(), d.Date));
+        foreach (var c in jan.Cells.Where(c => c.Date < new DateOnly(2027, 1, 1)))
+        {
+            var want = informed[(c.EmployeeId, c.Date)].Kind;
+            if (want == InitialDayKind.Ferias) Assert.Equal(DayKind.Ausencia, c.Kind);
+            else Assert.Equal(want == InitialDayKind.Trabalho, c.Kind == DayKind.Trabalho);
+        }
+    }
+
+    [Fact]
     public void Edicao_manual_no_rascunho_salvo_e_validada()
     {
         using var store = MultiScalaStore.Open(Path.Combine(_dir, "edit.db"));
