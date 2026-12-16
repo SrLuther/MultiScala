@@ -89,6 +89,46 @@ internal static class Ui
         return g;
     }
 
+    /// <summary>
+    /// Seção com a área "Como funciona" à direita: explica, em linguagem simples, o que cada item da seção faz.
+    /// </summary>
+    public static GroupBox Section(string title, Control content, int height, params (string Item, string Text)[] help)
+    {
+        var g = Section(title, content, height);
+        if (help.Length == 0) return g;
+        g.Controls.Add(HelpBox(help));
+        content.BringToFront(); // o conteúdo ocupa o espaço que sobra à esquerda da explicação
+        return g;
+    }
+
+    public static readonly Color HelpBack = Color.FromArgb(238, 244, 252);
+
+    /// <summary>Área de explicação: título "Como funciona" e um parágrafo por item (nome em negrito).</summary>
+    public static Control HelpBox(IReadOnlyList<(string Item, string Text)> help, int width = 420)
+    {
+        var outer = new Panel { Dock = DockStyle.Right, Width = width, Padding = new Padding(10, 0, 0, 0) };
+        var box = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            AutoScroll = true,
+            BackColor = HelpBack,
+            Padding = new Padding(10, 8, 6, 8),
+            Font = Normal
+        };
+        var inner = width - 46;
+        box.Controls.Add(new Label { Text = "Como funciona", Font = Bold, AutoSize = true, ForeColor = Color.FromArgb(30, 60, 110), Margin = new Padding(0, 0, 0, 6) });
+        foreach (var (item, text) in help)
+        {
+            if (!string.IsNullOrEmpty(item))
+                box.Controls.Add(new Label { Text = item, Font = Bold, AutoSize = true, MaximumSize = new Size(inner, 0), Margin = new Padding(0, 2, 0, 1) });
+            box.Controls.Add(new Label { Text = text, AutoSize = true, MaximumSize = new Size(inner, 0), ForeColor = Color.FromArgb(55, 55, 55), Margin = new Padding(0, 0, 0, 8) });
+        }
+        outer.Controls.Add(box);
+        return outer;
+    }
+
     public static void Info(string text) => MessageBox.Show(text, "MultiScala", MessageBoxButtons.OK, MessageBoxIcon.Information);
     public static void Warn(string text) => MessageBox.Show(text, "MultiScala", MessageBoxButtons.OK, MessageBoxIcon.Warning);
     public static bool Confirm(string text) => MessageBox.Show(text, "MultiScala", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;

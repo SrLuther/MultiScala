@@ -2,6 +2,16 @@
 
 Este arquivo registra mudanças reais; funcionalidades planejadas ou dependentes de ambiente permanecem em pendências. A versão segue SemVer e sua única fonte é [`Directory.Build.props`](./Directory.Build.props).
 
+## [1.0.2] - 2026-12-16
+
+### Adicionado
+- Áreas "Como funciona" ao lado das configurações de **Políticas** e de cada seção de **Turnos e grupos** (turnos do setor, grupos operacionais, alternância, disposição dos grupos no mês e equipes dominicais), explicando cada opção em detalhes e com exemplos práticos (nomes fictícios).
+- Dicas (tooltips) ao passar o mouse sobre cada campo de Políticas.
+- Crédito "Desenvolvido por Luciano Santos Costa" na barra de status.
+
+### Testes
+- Build sem avisos; `dotnet format --verify-no-changes` sem pendências; telas de Políticas e Turnos e grupos conferidas por captura; autoteste do executável publicado. Motor, validador e dados não mudaram (resultados da 1.0.0 continuam válidos).
+
 ## [1.0.1] - 2026-12-16
 
 ### Corrigido

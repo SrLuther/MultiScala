@@ -44,6 +44,10 @@ internal sealed class PoliciesPage : PageBase
             Ui.Row(_limitWork, _maxWork, Ui.Lbl("dias seguidos de trabalho (limite rígido)")), Ui.Row(_limitSundays, _maxSundays, Ui.Lbl("domingos")),
             Ui.Btn("Salvar políticas", SavePolicies)]);
         foreach (Control c in policyPanel.Controls) c.Margin = new Padding(0, 3, 0, 3);
+        // Dica curta ao passar o mouse; a explicação completa, com exemplos, fica na área "Como funciona".
+        var tips = new ToolTip { AutoPopDelay = 20000 };
+        Control[] policyControls = [_closedExtra, _partialTwo, _balance, _rotation, _preferWork, _limitWork, _limitSundays];
+        for (var i = 0; i < policyControls.Length; i++) tips.SetToolTip(policyControls[i], HelpTexts.PolicyTips[i]);
 
         _holidays = new CrudGrid<HolidayView>(LoadHolidays,
             [("Data", h => h.Date.ToString("dd/MM/yyyy") + " (" + AppState.DayAbbr(h.Date.DayOfWeek) + ")", 0.9f), ("Feriado ou dia especial", h => h.Name + (h.National ? " (nacional)" : ""), 1.6f), ("Como funciona", ModeText, 2.4f)],
@@ -62,7 +66,7 @@ internal sealed class PoliciesPage : PageBase
 
         var host = ScrollHost(head, help, legal,
             Ui.Section("Empresa", companyPanel, 84),
-            Ui.Section("Políticas", policyPanel, 285),
+            Ui.Section("Políticas", policyPanel, 460, HelpTexts.Policies),
             Ui.Section("Feriados e dias especiais", holidayHost, 360),
             Ui.Section("Tipos de ausência especial (ex.: casamento, luto, doação de sangue)", _types, 220));
         Controls.Add(host);

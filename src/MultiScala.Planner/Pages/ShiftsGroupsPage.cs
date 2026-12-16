@@ -54,11 +54,11 @@ internal sealed class ShiftsGroupsPage : PageBase
         _arrangementTitle.Dock = DockStyle.Top;
 
         Controls.Add(ScrollHost(head, help, topBar,
-            Ui.Section("Turnos do setor", _shifts, 210),
-            Ui.Section("Grupos operacionais", _groups, 190),
-            Ui.Section("Alternância dos grupos entre os turnos", alt, 300),
-            Ui.Section("Disposição dos grupos no mês", arrangeHost, 280),
-            Ui.Section("Equipes dominicais (a ordem define o rodízio)", _teams, 210)));
+            Ui.Section("Turnos do setor", _shifts, 300, HelpTexts.Shifts),
+            Ui.Section("Grupos operacionais", _groups, 300, HelpTexts.Groups),
+            Ui.Section("Alternância dos grupos entre os turnos", alt, 330, HelpTexts.Alternation),
+            Ui.Section("Disposição dos grupos no mês", arrangeHost, 380, HelpTexts.Arrangement),
+            Ui.Section("Equipes dominicais (a ordem define o rodízio)", _teams, 380, HelpTexts.SundayTeams)));
 
         _sector.SelectedIndexChanged += (_, _) => { if (!_loading) ReloadSector(); };
         app.MonthChanged += () => { if (Visible) LoadArrangement(); };

@@ -31,6 +31,7 @@ internal sealed class MainForm : Form
         var bar = new StatusStrip { Dock = DockStyle.Bottom, SizingGrip = true };
         bar.Items.Add(new ToolStripStatusLabel($"MultiScala {AppState.Version}") { BorderSides = ToolStripStatusLabelBorderSides.Right });
         bar.Items.Add(new ToolStripStatusLabel("Banco de dados: " + app.Store.DatabasePath) { Spring = true, TextAlign = ContentAlignment.MiddleLeft });
+        bar.Items.Add(new ToolStripStatusLabel("Desenvolvido por Luciano Santos Costa") { BorderSides = ToolStripStatusLabelBorderSides.Left });
 
         Controls.Add(_tabs);
         Controls.Add(new BrandHeader(app));
