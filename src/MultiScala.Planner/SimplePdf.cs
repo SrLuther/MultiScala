@@ -205,13 +205,13 @@ internal static class SchedulePdf
         var lx = Left;
         void Dot(string text, Color c) { page.FillCircle(lx + 4, ly - 3, 3.6f, c); page.Text(lx + 11, ly, 7.5f, text); lx += 15 + SimplePdf.Page.Width(text, 7.5f); }
         void Box(string text, Color c) { page.FillRect(lx, ly - 8, 10, 10, c); page.Text(lx + 14, ly, 7.5f, text); lx += 18 + SimplePdf.Page.Width(text, 7.5f); }
-        Dot("trabalho", ScheduleStyle.Trabalho);
-        Dot("folga", ScheduleStyle.Folga);
-        Dot("folga retroativa", ScheduleStyle.Retroativa);
-        Box("domingo", ScheduleStyle.Domingo);
-        Box("X fechado", ScheduleStyle.Fechado);
-        Box("FF folga do feriado", ScheduleStyle.FolgaFeriado);
-        Box("FER férias  LIC licença  AFA afastamento  AUS ausência especial", ScheduleStyle.Ausencia);
+        Dot("Trabalho", ScheduleStyle.Trabalho);
+        Dot("Folga", ScheduleStyle.Folga);
+        Dot("Folga retroativa", ScheduleStyle.Retroativa);
+        Box("Domingo", ScheduleStyle.Domingo);
+        Box("X Fechado", ScheduleStyle.Fechado);
+        Box("FF Folga do feriado", ScheduleStyle.FolgaFeriado);
+        Box("FER Férias  LIC Licença  AFA Afastamento  AUS Ausência especial", ScheduleStyle.Ausencia);
     }
 
     private static void Grid(SimplePdf.Page page, int year, int month, int daysInMonth, float top, float gridLeft, float dayW,

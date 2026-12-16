@@ -2,6 +2,11 @@
 
 Este arquivo registra mudanças reais; funcionalidades planejadas ou dependentes de ambiente permanecem em pendências. A versão segue SemVer e sua única fonte é [`Directory.Build.props`](./Directory.Build.props).
 
+## [0.5.0-dev.5] - 2026-12-16 — Legendas
+
+### Alterado
+- Legendas da escala (tela e PDF) começam com letra maiúscula: Trabalho, Folga, Folga retroativa, Domingo, Férias, Licença, Afastamento, Ausência especial etc. Na tela, a legenda de ausências passa a explicar cada sigla.
+
 ## [0.5.0-dev.4] - 2026-12-16 — Logos com transparência
 
 ### Corrigido

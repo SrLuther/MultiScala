@@ -133,11 +133,11 @@ internal sealed class GeneratePage : PageBase
             };
             return l;
         }
-        p.Controls.AddRange([Dot("trabalho", ScheduleStyle.Trabalho), Dot("folga", ScheduleStyle.Folga), Dot("folga retroativa", ScheduleStyle.Retroativa),
-            Item("domingo", ScheduleStyle.Domingo), Item("X fechado", ScheduleStyle.Fechado), Item("FF folga do feriado (descanso a mais)", ScheduleStyle.FolgaFeriado),
-            Item("FER/LIC/AFA/AUS ausência", ScheduleStyle.Ausencia), Item("dia de outro mês", ScheduleStyle.ForaDoMes),
-            Item("contorno azul: fixada por você", Color.White, Color.RoyalBlue), Item("contorno laranja: exceção autorizada", Color.White, Color.DarkOrange),
-            Item("contorno roxo: domingo extra de cobertura", Color.White, Color.Purple), Item("amarelo: mudou agora", Color.Yellow)]);
+        p.Controls.AddRange([Dot("Trabalho", ScheduleStyle.Trabalho), Dot("Folga", ScheduleStyle.Folga), Dot("Folga retroativa", ScheduleStyle.Retroativa),
+            Item("Domingo", ScheduleStyle.Domingo), Item("X Fechado", ScheduleStyle.Fechado), Item("FF Folga do feriado (descanso a mais)", ScheduleStyle.FolgaFeriado),
+            Item("FER Férias · LIC Licença · AFA Afastamento · AUS Ausência especial", ScheduleStyle.Ausencia), Item("Dia de outro mês", ScheduleStyle.ForaDoMes),
+            Item("Contorno azul: fixada por você", Color.White, Color.RoyalBlue), Item("Contorno laranja: exceção autorizada", Color.White, Color.DarkOrange),
+            Item("Contorno roxo: domingo extra de cobertura", Color.White, Color.Purple), Item("Amarelo: mudou agora", Color.Yellow)]);
         return p;
     }
 
