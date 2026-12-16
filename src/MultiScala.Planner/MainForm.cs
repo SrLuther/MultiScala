@@ -32,6 +32,7 @@ internal sealed class MainForm : Form
         bar.Items.Add(new ToolStripStatusLabel("Banco de dados: " + app.Store.DatabasePath) { Spring = true, TextAlign = ContentAlignment.MiddleLeft });
 
         Controls.Add(_tabs);
+        Controls.Add(new BrandHeader(app));
         Controls.Add(bar);
 
         _tabs.SelectedIndexChanged += (_, _) => Ui.Safe(() => { var p = _pages[_tabs.SelectedIndex]; p.Reload(); BeginInvoke(p.ResetScroll); });

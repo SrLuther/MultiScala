@@ -38,6 +38,10 @@ internal sealed class AppState
     public void GoTo(string configTarget) => NavigateRequested?.Invoke(configTarget);
     public void NotifyDataChanged() => DataChanged?.Invoke();
 
+    /// <summary>Nome ou logo da empresa mudou (atualiza a faixa de marcas no topo da janela).</summary>
+    public event Action? BrandingChanged;
+    public void NotifyBrandingChanged() => BrandingChanged?.Invoke();
+
     public static string MonthName(int month) => CultureInfo.GetCultureInfo("pt-BR").DateTimeFormat.GetMonthName(month);
     public string MonthLabel => $"{MonthName(Month)}/{Year}";
     public static string MonthLabelOf(int year, int month) => $"{MonthName(month)}/{year}";

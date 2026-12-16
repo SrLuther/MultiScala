@@ -22,6 +22,8 @@ internal sealed class GeneratePage : PageBase
     private readonly Button _goConfig, _authorize;
     private readonly System.Windows.Forms.Timer _flash = new() { Interval = 8000 };
     private readonly ContextMenuStrip _menu = new();
+    private readonly ComboBox _sectorPick = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 180, Margin = new Padding(0, 4, 12, 0) };
+    private bool _fillingSectors;
 
     private List<ScheduledCell> _cells = [];
     private Dictionary<(string, DateOnly), ScheduledCell> _map = [];
@@ -51,8 +53,11 @@ internal sealed class GeneratePage : PageBase
         _cancel.Visible = false;
 
         var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true };
-        bar.Controls.AddRange([new MonthPicker(app), _generate, _retry, _simulate, _validate, _publish, _pdf, _reopen, _cancel, _progress]);
-        bar.Controls.Cast<Control>().Skip(1).ToList().ForEach(c => c.Margin = new Padding(0, 0, 6, 4));
+        var sectorLabel = Ui.Lbl("Setor:");
+        sectorLabel.Margin = new Padding(8, 8, 2, 0);
+        _sectorPick.SelectedIndexChanged += (_, _) => { if (!_fillingSectors) RenderGrid(); };
+        bar.Controls.AddRange([new MonthPicker(app), sectorLabel, _sectorPick, _generate, _retry, _simulate, _validate, _publish, _pdf, _reopen, _cancel, _progress]);
+        bar.Controls.Cast<Control>().Skip(3).ToList().ForEach(c => c.Margin = new Padding(0, 0, 6, 4));
 
         _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None;
         _grid.SelectionMode = DataGridViewSelectionMode.CellSelect;
@@ -116,20 +121,25 @@ internal sealed class GeneratePage : PageBase
             if (border is { } b) l.ForeColor = Color.Black;
             return l;
         }
-        p.Controls.AddRange([Item("T·M trabalho (letra = turno)", Color.White), Item("F folga", FolgaColor), Item("R folga retroativa", RetroColor), Item("X fechado", FechadoColor), Item("FF folga do feriado (descanso a mais)", FeriadoColor),
-            Item("FER/LIC/AFA/AUS ausência", AusenciaColor), Item("domingo trabalhado", SundayColor), Item("dia de outro mês", OutColor),
+        Control Dot(string text, Color color)
+        {
+            var l = new Label { Text = "       " + text, AutoSize = true, Padding = new Padding(4, 1, 4, 1), Margin = new Padding(0, 0, 8, 2), Font = Ui.Small };
+            l.Paint += (_, e) =>
+            {
+                e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                using var b = new SolidBrush(color);
+                var d = l.Height - 8;
+                e.Graphics.FillEllipse(b, 6, (l.Height - d) / 2, d, d);
+            };
+            return l;
+        }
+        p.Controls.AddRange([Dot("trabalho", ScheduleStyle.Trabalho), Dot("folga", ScheduleStyle.Folga), Dot("folga retroativa", ScheduleStyle.Retroativa),
+            Item("domingo", ScheduleStyle.Domingo), Item("X fechado", ScheduleStyle.Fechado), Item("FF folga do feriado (descanso a mais)", ScheduleStyle.FolgaFeriado),
+            Item("FER/LIC/AFA/AUS ausência", ScheduleStyle.Ausencia), Item("dia de outro mês", ScheduleStyle.ForaDoMes),
             Item("contorno azul: fixada por você", Color.White, Color.RoyalBlue), Item("contorno laranja: exceção autorizada", Color.White, Color.DarkOrange),
             Item("contorno roxo: domingo extra de cobertura", Color.White, Color.Purple), Item("amarelo: mudou agora", Color.Yellow)]);
         return p;
     }
-
-    private static readonly Color FolgaColor = Color.FromArgb(198, 239, 206);
-    private static readonly Color RetroColor = Color.FromArgb(178, 223, 219);
-    private static readonly Color FechadoColor = Color.FromArgb(166, 166, 166);
-    private static readonly Color AusenciaColor = Color.FromArgb(248, 203, 173);
-    private static readonly Color FeriadoColor = Color.FromArgb(214, 200, 240);
-    private static readonly Color SundayColor = Color.FromArgb(255, 245, 200);
-    private static readonly Color OutColor = Color.FromArgb(226, 226, 226);
 
     // ------------------------------------------------------------------ carga e desenho
 
@@ -141,6 +151,7 @@ internal sealed class GeneratePage : PageBase
         _map = _cells.ToDictionary(c => (c.EmployeeId, c.Date));
         _absences = App.Store.ListAbsences().ToList();
         _names = App.Store.ListEmployees().ToDictionary(e => e.Id.ToString(CultureInfo.InvariantCulture), e => e.Name);
+        FillSectors();
         _diags = [];
         _banner.Visible = false;
         _retry.Visible = false;
@@ -180,73 +191,74 @@ internal sealed class GeneratePage : PageBase
         if (busy && text is not null) _status.Text = text;
     }
 
+    private void FillSectors()
+    {
+        var keep = (_sectorPick.SelectedItem as Choice)?.Value as long?;
+        _fillingSectors = true;
+        _sectorPick.Items.Clear();
+        foreach (var sector in App.Store.ListSectors()) _sectorPick.Items.Add(new Choice(sector.Id, sector.Name));
+        var idx = _sectorPick.Items.Cast<Choice>().ToList().FindIndex(c => Equals(c.Value, keep));
+        if (_sectorPick.Items.Count > 0) _sectorPick.SelectedIndex = Math.Max(0, idx);
+        _fillingSectors = false;
+    }
+
+    private const int FirstDayColumn = 2; // 0 = colaborador, 1 = turno
+
+    /// <summary>Calendário de um setor por vez (escolhido em "Setor"): bolinhas, linhas alternadas e domingos em destaque.</summary>
     private void RenderGrid()
     {
         var horizon = ScheduleHorizon.For(App.Year, App.Month);
         _grid.SuspendLayout();
         _grid.Rows.Clear();
         _grid.Columns.Clear();
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Colaborador", Width = 180, Frozen = true, SortMode = DataGridViewColumnSortMode.NotSortable });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Colaborador", Width = 130, Frozen = true, SortMode = DataGridViewColumnSortMode.NotSortable });
+        _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Turno", Width = 80, Frozen = true, SortMode = DataGridViewColumnSortMode.NotSortable });
         foreach (var d in horizon.Days())
         {
             var col = new DataGridViewTextBoxColumn
             {
-                HeaderText = $"{AppState.DayAbbr(d.DayOfWeek)}\n{d:dd}", Width = 46, Tag = d, SortMode = DataGridViewColumnSortMode.NotSortable, ReadOnly = true
+                HeaderText = $"{AppState.DayAbbr(d.DayOfWeek)}\n{d:dd}", Width = 40, Tag = d, SortMode = DataGridViewColumnSortMode.NotSortable, ReadOnly = true
             };
-            col.HeaderCell.Style.BackColor = !horizon.InMonth(d) ? OutColor : d.DayOfWeek == DayOfWeek.Sunday ? Color.FromArgb(255, 224, 130) : Color.FromArgb(235, 238, 242);
+            col.HeaderCell.Style.BackColor = !horizon.InMonth(d) ? ScheduleStyle.ForaDoMes : d.DayOfWeek == DayOfWeek.Sunday ? ScheduleStyle.DomingoCabecalho : ScheduleStyle.Cabecalho;
             _grid.Columns.Add(col);
         }
 
-        var sectors = App.Store.ListSectors();
-        var shifts = App.Store.ListShifts();
+        if ((_sectorPick.SelectedItem as Choice)?.Value is not long sectorId) { _grid.ResumeLayout(); return; }
+        var shifts = App.Store.ListShifts().Where(s => s.SectorId == sectorId).ToList();
         var present = _cells.Select(c => c.EmployeeId).ToHashSet();
-        var employees = App.Store.ListEmployees().Where(e => e.Active || present.Contains(e.Id.ToString(CultureInfo.InvariantCulture))).ToList();
-        foreach (var sector in sectors)
+        var people = App.Store.ListEmployees().Where(e => e.SectorId == sectorId && (e.Active || present.Contains(e.Id.ToString(CultureInfo.InvariantCulture))))
+            .OrderBy(e => e.Name).ToList();
+        var line = 0;
+        foreach (var e in people)
         {
-            var people = employees.Where(e => e.SectorId == sector.Id).OrderBy(e => e.Name).ToList();
-            if (people.Count == 0) continue;
-            var headerRow = _grid.Rows.Add($"Setor {sector.Name}");
-            var hr = _grid.Rows[headerRow];
-            hr.Tag = "setor";
-            hr.DefaultCellStyle.BackColor = Color.FromArgb(70, 90, 120);
-            hr.DefaultCellStyle.ForeColor = Color.White;
-            hr.DefaultCellStyle.Font = Ui.Bold;
-            hr.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            var sectorShifts = shifts.Where(s => s.SectorId == sector.Id).ToList();
-            foreach (var e in people)
+            var key = e.Id.ToString(CultureInfo.InvariantCulture);
+            var shift = ScheduleStyle.ShiftOf(key, _cells.Where(c => horizon.InMonth(c.Date)), shifts);
+            var idx = _grid.Rows.Add(e.Name, shift?.Name ?? "");
+            var row = _grid.Rows[idx];
+            row.Tag = key;
+            var rowBack = ScheduleStyle.RowBack(line++);
+            row.DefaultCellStyle.BackColor = rowBack;
+            row.Cells[0].Style.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            row.Cells[1].Style.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            row.Cells[1].Style.ForeColor = Color.DimGray;
+            var emp = _absences.Where(a => a.EmployeeId == e.Id).ToList();
+            var c = FirstDayColumn;
+            foreach (var d in horizon.Days())
             {
-                var key = e.Id.ToString(CultureInfo.InvariantCulture);
-                var idx = _grid.Rows.Add(e.Name);
-                var row = _grid.Rows[idx];
-                row.Tag = key;
-                row.Cells[0].Style.Alignment = DataGridViewContentAlignment.MiddleLeft;
-                var emp = _absences.Where(a => a.EmployeeId == e.Id).ToList();
-                var c = 1;
-                foreach (var d in horizon.Days())
+                var cell = row.Cells[c++];
+                var back = d.DayOfWeek == DayOfWeek.Sunday ? ScheduleStyle.Domingo : rowBack;
+                if (_map.TryGetValue((key, d), out var sc))
                 {
-                    var cell = row.Cells[c++];
-                    if (!_map.TryGetValue((key, d), out var sc))
-                    {
-                        if (!horizon.InMonth(d)) cell.Style.BackColor = OutColor;
-                        continue;
-                    }
-                    cell.Value = CellText.Of(sc, sectorShifts, emp);
-                    var back = sc.Kind switch
-                    {
-                        DayKind.Folga => FolgaColor,
-                        DayKind.FolgaRetroativa => RetroColor,
-                        DayKind.Fechado => FechadoColor,
-                        DayKind.Ausencia => AusenciaColor,
-                        DayKind.FolgaFeriado => FeriadoColor,
-                        _ => d.DayOfWeek == DayOfWeek.Sunday ? SundayColor : Color.White
-                    };
-                    if (!horizon.InMonth(d)) back = Blend(back, OutColor);
-                    if (_highlight.Contains((key, d))) back = Color.Yellow;
-                    cell.Style.BackColor = back;
-                    cell.Style.ForeColor = sc.Kind == DayKind.Fechado ? Color.White : (horizon.InMonth(d) ? Color.Black : Color.DimGray);
-                    if (sc.Kind == DayKind.Trabalho) cell.Style.Font = Ui.Bold;
-                    cell.ToolTipText = $"{e.Name} — {d:dddd, dd/MM/yyyy}".Replace("  ", " ") + (sc.Note is null ? "" : "\n" + sc.Note);
+                    cell.Value = ScheduleStyle.Letter(sc, emp);
+                    back = ScheduleStyle.SpecialBack(sc.Kind) ?? back;
+                    cell.Style.ForeColor = sc.Kind == DayKind.Fechado ? Color.White : Color.Black;
+                    cell.Style.Font = Ui.Small;
+                    cell.ToolTipText = $"{e.Name} — {d:dddd, dd/MM/yyyy}".Replace("  ", " ") + "\n" + ScheduleStyle.Describe(sc, shifts, emp) + (sc.Note is null ? "" : "\n" + sc.Note);
                 }
+                if (!horizon.InMonth(d)) back = Blend(back, ScheduleStyle.ForaDoMes);
+                if (_highlight.Contains((key, d))) back = Color.Yellow;
+                cell.Style.BackColor = back;
+                cell.Style.SelectionBackColor = Blend(back, Color.SteelBlue);
             }
         }
         _grid.ResumeLayout();
@@ -254,20 +266,36 @@ internal sealed class GeneratePage : PageBase
 
     private static Color Blend(Color a, Color b) => Color.FromArgb((a.R + b.R) / 2, (a.G + b.G) / 2, (a.B + b.B) / 2);
 
+    /// <summary>Desenha a bolinha do dia (trabalho/folga/retroativa) e o contorno de fixação, exceção ou domingo extra.</summary>
     private void GridPaint(object? sender, DataGridViewCellPaintingEventArgs e)
     {
-        if (e.RowIndex < 0 || e.ColumnIndex < 1) return;
+        if (e.RowIndex < 0 || e.ColumnIndex < FirstDayColumn || e.Graphics is null) return;
         var row = _grid.Rows[e.RowIndex];
-        if (row.Tag is not string key || key == "setor" || _grid.Columns[e.ColumnIndex].Tag is not DateOnly date) return;
+        if (row.Tag is not string key || _grid.Columns[e.ColumnIndex].Tag is not DateOnly date) return;
         if (!_map.TryGetValue((key, date), out var cell)) return;
-        var color = cell.Flags.HasFlag(CellFlags.ExcecaoAutorizada) ? Color.DarkOrange
+        var dot = ScheduleStyle.DotColor(ScheduleStyle.MarkOf(cell.Kind));
+        var outline = cell.Flags.HasFlag(CellFlags.ExcecaoAutorizada) ? Color.DarkOrange
             : cell.Flags.HasFlag(CellFlags.DomingoExtraCobertura) ? Color.Purple
             : cell.Flags.HasFlag(CellFlags.Fixada) ? Color.RoyalBlue : (Color?)null;
-        if (color is null) return;
+        if (dot is null && outline is null) return;
         e.Paint(e.ClipBounds, DataGridViewPaintParts.All);
-        using var pen = new Pen(color.Value, 2.5f);
         var r = e.CellBounds;
-        e.Graphics?.DrawRectangle(pen, r.X + 1, r.Y + 1, r.Width - 3, r.Height - 3);
+        var g = e.Graphics;
+        var oldMode = g.SmoothingMode;
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        if (dot is { } color)
+        {
+            var size = Math.Min(14, Math.Min(r.Width, r.Height) - 8);
+            var faded = ScheduleHorizon.For(App.Year, App.Month).InMonth(date) ? color : Color.FromArgb(110, color);
+            using var brush = new SolidBrush(faded);
+            g.FillEllipse(brush, r.X + (r.Width - size) / 2f, r.Y + (r.Height - size) / 2f, size, size);
+        }
+        g.SmoothingMode = oldMode;
+        if (outline is { } o)
+        {
+            using var pen = new Pen(o, 2.5f);
+            g.DrawRectangle(pen, r.X + 1, r.Y + 1, r.Width - 3, r.Height - 3);
+        }
         e.Handled = true;
     }
 
@@ -275,9 +303,9 @@ internal sealed class GeneratePage : PageBase
 
     private void GridClick(object? sender, DataGridViewCellMouseEventArgs e)
     {
-        if (e.RowIndex < 0 || e.ColumnIndex < 1 || _busy) return;
+        if (e.RowIndex < 0 || e.ColumnIndex < FirstDayColumn || _busy) return;
         var row = _grid.Rows[e.RowIndex];
-        if (row.Tag is not string key || key == "setor" || _grid.Columns[e.ColumnIndex].Tag is not DateOnly date) return;
+        if (row.Tag is not string key || _grid.Columns[e.ColumnIndex].Tag is not DateOnly date) return;
         if (Published) { Ui.Info("A escala publicada é somente leitura. Use \"Reabrir para edição\" se precisar alterar."); return; }
         if (!_map.TryGetValue((key, date), out var cell)) { Ui.Info("Gere o rascunho antes de alterar células."); return; }
         if (cell.Kind is DayKind.Ausencia or DayKind.Fechado) { Ui.Info("Dias de ausência ou fechados não podem ser alterados."); return; }
@@ -654,7 +682,8 @@ internal sealed class GeneratePage : PageBase
         if (_cells.Count == 0) return;
         using var dlg = new SaveFileDialog { Filter = "PDF (*.pdf)|*.pdf", FileName = $"Escala-{App.Year}-{App.Month:D2}.pdf", Title = "Exportar escala em PDF" };
         if (dlg.ShowDialog(FindForm()) != DialogResult.OK) return;
-        var bytes = SchedulePdf.Build(App.Store.CompanyName, App.Year, App.Month, Published, App.Store.ListSectors(), App.Store.ListEmployees(), _cells, App.Store.ListShifts(), _absences);
+        var bytes = SchedulePdf.Build(App.Store.CompanyName, App.Year, App.Month, Published, App.Store.ListSectors(), App.Store.ListEmployees(), _cells, App.Store.ListShifts(), _absences,
+            Logos.Program(), Logos.Company(App.Store));
         File.WriteAllBytes(dlg.FileName, bytes);
         Ui.Info("PDF salvo em:\n" + dlg.FileName);
     }

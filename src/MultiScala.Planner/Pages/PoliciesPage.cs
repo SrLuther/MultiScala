@@ -18,6 +18,7 @@ internal sealed class PoliciesPage : PageBase
     private readonly NumericUpDown _prefWork = new() { Minimum = 1, Maximum = 12, Value = 6, Width = 55 };
     private readonly CheckBox _limitSundays = new() { AutoSize = true, Text = "Limitar domingos seguidos de trabalho a" };
     private readonly NumericUpDown _maxSundays = new() { Minimum = 1, Maximum = 10, Value = 2, Width = 55 };
+    private readonly PictureBox _logo = new() { Width = 96, Height = 48, SizeMode = PictureBoxSizeMode.Zoom, BorderStyle = BorderStyle.FixedSingle, BackColor = Color.White };
     private readonly NumericUpDown _holidayYear = new() { Minimum = 2020, Maximum = 2099, Width = 70 };
     private readonly CrudGrid<HolidayView> _holidays;
     private readonly CrudGrid<SpecialAbsenceTypeRow> _types;
@@ -35,7 +36,8 @@ internal sealed class PoliciesPage : PageBase
         help.Dock = DockStyle.Top;
         var legal = new Label { Text = SystemRulesPage.LegalNotice, Dock = DockStyle.Top, AutoSize = false, Height = 58, Padding = new Padding(8, 6, 8, 6), BackColor = Color.FromArgb(255, 247, 220), Margin = new Padding(0, 0, 0, 8) };
 
-        var companyPanel = Ui.Row(Ui.Lbl("Nome da empresa:"), _company, Ui.Btn("Salvar nome", () => { App.Store.SetCompanyName(_company.Text); Ui.Info("Nome da empresa salvo."); }));
+        var companyPanel = Ui.Row(Ui.Lbl("Nome da empresa:"), _company, Ui.Btn("Salvar nome", () => { App.Store.SetCompanyName(_company.Text); App.NotifyBrandingChanged(); Ui.Info("Nome da empresa salvo."); }),
+            Ui.Lbl("   Logo (sai no PDF):"), _logo, Ui.Btn("Escolher logo...", ChooseLogo), Ui.Btn("Remover logo", RemoveLogo));
 
         var policyPanel = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
         policyPanel.Controls.AddRange([_closedExtra, _partialTwo, _balance, _rotation, Ui.Row(_preferWork, _prefWork, Ui.Lbl("dias seguidos de trabalho (o motor só passa disso quando não houver outra forma de fechar a escala, e avisa)")),
@@ -59,7 +61,7 @@ internal sealed class PoliciesPage : PageBase
             [("Tipo de ausência especial", t => t.Name, 2f), ("Dias concedidos", t => t.DaysGranted.ToString(), 1f)], () => EditType(null), EditType, RemoveType, "tipo");
 
         var host = ScrollHost(head, help, legal,
-            Ui.Section("Empresa", companyPanel, 62),
+            Ui.Section("Empresa", companyPanel, 84),
             Ui.Section("Políticas", policyPanel, 285),
             Ui.Section("Feriados e dias especiais", holidayHost, 360),
             Ui.Section("Tipos de ausência especial (ex.: casamento, luto, doação de sangue)", _types, 220));
@@ -93,6 +95,7 @@ internal sealed class PoliciesPage : PageBase
     public override void Reload()
     {
         _company.Text = App.Store.CompanyName;
+        ShowLogo();
         var p = App.Store.GetPolicies();
         _closedExtra.Checked = p.ClosedDayIsExtraRest;
         _partialTwo.Checked = p.PartialWeekKeepsTwoRests;
@@ -123,6 +126,35 @@ internal sealed class PoliciesPage : PageBase
             _preferWork.Checked ? (int)_prefWork.Value : null));
         App.Store.SetSetting("PoliciesReviewed", "1", audit: false);
         Ui.Info("Políticas salvas.");
+    }
+
+    private void ShowLogo()
+    {
+        var old = _logo.Image;
+        _logo.Image = Logos.ToBitmap(Logos.Company(App.Store));
+        old?.Dispose();
+    }
+
+    private void ChooseLogo()
+    {
+        using var dlg = new OpenFileDialog { Title = "Escolher o logo da empresa", Filter = "Imagens (*.png;*.jpg;*.jpeg;*.bmp;*.gif)|*.png;*.jpg;*.jpeg;*.bmp;*.gif" };
+        if (dlg.ShowDialog(FindForm()) != DialogResult.OK) return;
+        try { Logos.SetCompany(App.Store, dlg.FileName); }
+        catch (Exception ex) when (ex is OutOfMemoryException or ArgumentException or IOException or System.Runtime.InteropServices.ExternalException)
+        {
+            Ui.Warn("Não foi possível ler essa imagem. Use um arquivo PNG ou JPG.");
+            return;
+        }
+        ShowLogo();
+        App.NotifyBrandingChanged();
+        Ui.Info("Logo da empresa salvo. Ele aparece no cabeçalho do PDF da escala.");
+    }
+
+    private void RemoveLogo()
+    {
+        Logos.RemoveCompany(App.Store);
+        ShowLogo();
+        App.NotifyBrandingChanged();
     }
 
     private void AddManualHoliday()

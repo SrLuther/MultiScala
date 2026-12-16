@@ -36,6 +36,11 @@ internal static class SelfTest
                     sb.AppendLine($"Validador independente: {(report.IsValid ? "APROVADA" : "REPROVADA")} ({report.Violations.Count} violação(ões)).");
                     foreach (var v in report.Violations.Take(10)) sb.AppendLine($"  [{v.RuleCode}] {v.Message}");
                     ok = report.IsValid;
+                    // PDF de amostra (dados fictícios) ao lado do relatório, para conferência visual.
+                    var pdfPath = Path.ChangeExtension(reportPath, ".pdf");
+                    File.WriteAllBytes(pdfPath, SchedulePdf.Build(store.CompanyName, 2027, 1, false, store.ListSectors(), store.ListEmployees(), result.Cells,
+                        store.ListShifts(), store.ListAbsences(), Logos.Program(), Logos.Program()));
+                    sb.AppendLine("PDF de amostra: " + pdfPath);
                 }
             }
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();

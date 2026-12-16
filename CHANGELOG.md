@@ -2,6 +2,18 @@
 
 Este arquivo registra mudanças reais; funcionalidades planejadas ou dependentes de ambiente permanecem em pendências. A versão segue SemVer e sua única fonte é [`Directory.Build.props`](./Directory.Build.props).
 
+## [0.5.0-dev.3] - 2026-12-16 — Visual da escala e marcas
+
+### Alterado
+- Novo padrão visual da escala, igual na tela e no PDF: trabalho = bolinha verde, folga retroativa = bolinha vermelha clara, folga comum = bolinha vermelha escura; letras só nos casos específicos (X fechado, FF folga do feriado, FER/LIC/AFA/AUS); domingos sempre em amarelo alaranjado; linhas alternadas por colaborador.
+- O turno do colaborador no mês passa para uma coluna "Turno" (antes ia em cada célula, como "T·F").
+- Aba "Gerar escala": um calendário por setor, escolhido no novo campo "Setor".
+- PDF: cabeçalho com o logo do MultiScala e o logo da empresa, mês, ano e setor em destaque; legenda com as bolinhas; coluna de nomes com cerca de metade da largura anterior.
+- Faixa no topo da janela com as duas marcas: logo do MultiScala e a área do logo da empresa (clique para inserir ou trocar). O logo também pode ser escolhido ou removido em "Políticas da empresa"; fica guardado no banco, reduzido.
+
+### Testes
+- Autoteste do executável gera também um PDF de amostra (dados fictícios) ao lado do relatório, conferido visualmente; tela conferida por captura com uma cópia do banco de avaliação.
+
 ## [0.5.0-dev.2] - 2026-12-15 — Dias seguidos: preferido e máximo
 
 ### Alterado

@@ -15,6 +15,10 @@
     <ApplicationDefaultFont>Segoe UI, 9.5pt</ApplicationDefaultFont>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Logo do programa, usado no cabeçalho do PDF da escala. -->
+    <EmbeddedResource Include="..\MultiScala.Desktop\Assets\multiscala-logo.png" LogicalName="multiscala-logo.png" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\MultiScala.Data\MultiScala.Data.csproj" />
     <ProjectReference Include="..\MultiScala.Engine\MultiScala.Engine.csproj" />
     <ProjectReference Include="..\MultiScala.Validation\MultiScala.Validation.csproj" />
