@@ -6,13 +6,13 @@
 
 Gerador de escalas de folga para Windows. Monta a escala do mês por setor, confere cada escala com um validador independente antes de publicar e exporta o calendário em PDF. Funciona 100% local, sem internet.
 
-**Versão atual: 1.0.2** (dezembro de 2026) · [Histórico de mudanças](./CHANGELOG.md)
+**Versão atual: 1.1.0** (dezembro de 2026) · [Histórico de mudanças](./CHANGELOG.md)
 
 ## Download
 
-**[⬇ MultiScala-Planner-1.0.2-win-x64.zip](https://github.com/SrLuther/MultiScala/releases/download/v1.0.2/MultiScala-Planner-1.0.2-win-x64.zip)** (≈ 68 MB) · [página do release](https://github.com/SrLuther/MultiScala/releases/tag/v1.0.2)
+**[⬇ MultiScala-Planner-1.1.0-win-x64.zip](https://github.com/SrLuther/MultiScala/releases/download/v1.1.0/MultiScala-Planner-1.1.0-win-x64.zip)** (≈ 68 MB) · [página do release](https://github.com/SrLuther/MultiScala/releases/tag/v1.1.0)
 
-SHA-256: `BADD8B5F235E3FAC8A027036084F8A8394C1406C3E499E4D662C146BFB1D4416`
+SHA-256: `DF58CA33349196C4792AEB8C23557B656FE5CD5008AA8E99402A8DFC97F46733`
 
 ### Como instalar
 
@@ -21,10 +21,11 @@ SHA-256: `BADD8B5F235E3FAC8A027036084F8A8394C1406C3E499E4D662C146BFB1D4416`
 
 Não há instalador e nada mais para baixar: o executável já traz o .NET, o SQLite, o OR-Tools e as DLLs do Visual C++. Funciona em máquinas **sem acesso à internet**. Requer Windows 10 ou 11 de 64 bits.
 
-O banco de dados fica em `%LOCALAPPDATA%\MultiScala\v2\`, fora da pasta do programa. Ao trocar de versão, basta substituir o executável: os dados continuam lá.
+O banco de dados fica em `%LOCALAPPDATA%\MultiScala\v2\`, fora da pasta do programa. Ao trocar de versão, basta substituir o executável: os dados continuam lá. Quando uma versão nova muda a estrutura do banco (como a 1.1.0), ele é atualizado sozinho ao abrir, com cópia de segurança antes.
 
 ## O que o programa faz
 
+- **Ajuste inicial:** antes da primeira escala, você informa dia a dia como terminou o mês anterior (trabalho, folga, retroativa, férias, licença...). A nova escala começa coerente com a realidade.
 - **Escala 5×2 em dias inteiros:** cada pessoa tem duas folgas por semana, uma delas a folga retroativa do domingo trabalhado.
 - **Domingos por equipes:** as equipes de domingo se revezam. O rodízio continua de um mês para o outro, e os domingos fechados não contam.
 - **Turnos e grupos:** cobertura mínima por turno, e grupos que alternam de turno a cada mês.
@@ -76,17 +77,16 @@ Saída: `artifacts\MultiScala-Planner-<versão>-win-x64.zip` mais o `.sha256`. O
 
 As regras formais seguidas pelo motor e pelo validador estão em [docs/motor/REGRAS_FORMAIS.md](./docs/motor/REGRAS_FORMAIS.md).
 
-### Estado dos testes (1.0.0)
+### Estado dos testes (1.1.0)
 
 - Build Release sem avisos.
-- Motor 30/30, validador 96/96, dados 19/19 e integração 2/2.
+- Motor 30/30, validador 96/96, dados 24/24 e integração 3/3.
 - Autoteste do executável publicado aprovado em cada versão.
-- Da 1.0.0 à 1.0.2, o motor, o validador e os dados não mudaram.
 - **Pendente:** teste numa máquina Windows limpa, sem internet e sem Visual C++ instalado.
 
 ### Código antigo
 
-`src/MultiScala.Desktop`, `MultiScala.Api`, `MultiScala.Infrastructure` e `MultiScala.UpdateHelper` são da versão anterior: aplicativo com servidor local, consulta pública e atualizador. Eles continuam no repositório, mas não fazem parte da 1.0.x e não estão integrados ao novo motor. Dois dos seus smoke tests (`Api` e `RetroactiveRest`) já falhavam antes da reconstrução. A documentação antiga em `docs/` descreve esse aplicativo.
+`src/MultiScala.Desktop`, `MultiScala.Api`, `MultiScala.Infrastructure` e `MultiScala.UpdateHelper` são da versão anterior: aplicativo com servidor local, consulta pública e atualizador. Eles continuam no repositório, mas não fazem parte da 1.x e não estão integrados ao novo motor. Dois dos seus smoke tests (`Api` e `RetroactiveRest`) já falhavam antes da reconstrução. A documentação antiga em `docs/` descreve esse aplicativo.
 
 ## Próximos passos
 
