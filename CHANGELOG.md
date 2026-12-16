@@ -2,6 +2,15 @@
 
 Este arquivo registra mudanças reais; funcionalidades planejadas ou dependentes de ambiente permanecem em pendências. A versão segue SemVer e sua única fonte é [`Directory.Build.props`](./Directory.Build.props).
 
+## [0.5.0-dev.4] - 2026-12-16 — Logos com transparência
+
+### Corrigido
+- O logo do MultiScala (PNG sem fundo) aparecia num quadrado branco na faixa do topo: era convertido para JPEG. Agora a tela usa a imagem original com transparência; só o PDF (página branca) recebe a versão achatada em JPEG.
+- O logo da empresa passa a ser guardado em PNG, mantendo a transparência na tela; a área do logo segue o fundo da faixa.
+
+### Adicionado
+- Opção técnica `--captura <arquivo.png>`: desenha a janela fora da tela num PNG e fecha (conferência visual automatizada, sem capturar a tela do usuário).
+
 ## [0.5.0-dev.3] - 2026-12-16 — Visual da escala e marcas
 
 ### Alterado

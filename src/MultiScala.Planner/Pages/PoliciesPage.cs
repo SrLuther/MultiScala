@@ -131,7 +131,7 @@ internal sealed class PoliciesPage : PageBase
     private void ShowLogo()
     {
         var old = _logo.Image;
-        _logo.Image = Logos.ToBitmap(Logos.Company(App.Store));
+        _logo.Image = Logos.CompanyImage(App.Store);
         old?.Dispose();
     }
 

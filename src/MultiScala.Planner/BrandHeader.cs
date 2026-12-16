@@ -10,7 +10,7 @@ internal sealed class BrandHeader : Panel
     private readonly AppState _app;
     private readonly PictureBox _companyLogo = new()
     {
-        Dock = DockStyle.Right, Width = 170, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.White, Cursor = Cursors.Hand, Margin = new Padding(0)
+        Dock = DockStyle.Right, Width = 170, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Back, Cursor = Cursors.Hand, Margin = new Padding(0)
     };
     private readonly Label _companyName = new() { AutoSize = false, Dock = DockStyle.Fill, ForeColor = Color.White, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 13f, FontStyle.Bold) };
     private readonly ToolTip _tip = new();
@@ -23,7 +23,7 @@ internal sealed class BrandHeader : Panel
         BackColor = Back;
         Padding = new Padding(8, 6, 10, 6);
 
-        var programLogo = new PictureBox { Dock = DockStyle.Left, Width = 84, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Back, Image = Logos.ToBitmap(Logos.Program()) };
+        var programLogo = new PictureBox { Dock = DockStyle.Left, Width = 84, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Back, Image = Logos.ProgramImage() };
         _tip.SetToolTip(programLogo, "MultiScala");
         var gap = new Panel { Dock = DockStyle.Left, Width = 12, BackColor = Back };
         var rightGap = new Panel { Dock = DockStyle.Right, Width = 4, BackColor = Back };
@@ -47,7 +47,7 @@ internal sealed class BrandHeader : Panel
         var name = _app.Store.CompanyName;
         _companyName.Text = string.IsNullOrWhiteSpace(name) ? "Escala de folgas" : name + "  ·  Escala de folgas";
         var old = _companyLogo.Image;
-        _companyLogo.Image = Logos.ToBitmap(Logos.Company(_app.Store));
+        _companyLogo.Image = Logos.CompanyImage(_app.Store);
         old?.Dispose();
         _companyLogo.Invalidate();
     }
@@ -57,9 +57,9 @@ internal sealed class BrandHeader : Panel
     {
         if (_companyLogo.Image is not null) return;
         var r = _companyLogo.ClientRectangle;
-        using var pen = new Pen(Color.FromArgb(150, 160, 175), 1.5f) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash };
+        using var pen = new Pen(Color.FromArgb(120, 135, 160), 1.5f) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash };
         e.Graphics.DrawRectangle(pen, 2, 2, r.Width - 5, r.Height - 5);
-        TextRenderer.DrawText(e.Graphics, "Logo da empresa\nclique para inserir", Ui.Small, r, Color.FromArgb(90, 100, 115),
+        TextRenderer.DrawText(e.Graphics, "Logo da empresa\nclique para inserir", Ui.Small, r, Color.FromArgb(185, 195, 210),
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
     }
 

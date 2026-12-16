@@ -23,10 +23,12 @@ internal static class Program
         string? dbPath = null;
         var demo = args.Contains("--demo");
         var startTab = -1;
+        string? capture = null; // --captura <arquivo.png>: desenha a janela num PNG e fecha (conferência visual automatizada)
         for (var i = 0; i < args.Length - 1; i++)
         {
             if (args[i] == "--banco") dbPath = args[i + 1];
             if (args[i] == "--aba" && int.TryParse(args[i + 1], out var tab)) startTab = tab;
+            if (args[i] == "--captura") capture = args[i + 1];
         }
 
         MultiScalaStore store;
@@ -43,7 +45,25 @@ internal static class Program
         {
             var state = new AppState(store);
             if (demo) DemoData.Seed(store, state.Year, state.Month);
-            Application.Run(new MainForm(state, startTab));
+            var form = new MainForm(state, startTab);
+            if (capture is not null)
+            {
+                form.ShowInTaskbar = false;
+                form.StartPosition = FormStartPosition.Manual;
+                form.Location = new Point(-20000, -20000); // fora da tela: não aparece para o usuário
+                form.Size = new Size(1600, 900);
+                var timer = new System.Windows.Forms.Timer { Interval = 2500 };
+                timer.Tick += (_, _) =>
+                {
+                    timer.Stop();
+                    using var bmp = new Bitmap(form.Width, form.Height);
+                    form.DrawToBitmap(bmp, new Rectangle(0, 0, bmp.Width, bmp.Height));
+                    bmp.Save(capture, System.Drawing.Imaging.ImageFormat.Png);
+                    form.Close();
+                };
+                form.Shown += (_, _) => timer.Start();
+            }
+            Application.Run(form);
         }
     }
 
