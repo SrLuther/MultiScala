@@ -15,8 +15,13 @@ internal sealed class SystemRulesPage : PageBase
 
         var legal = new Label
         {
-            Text = LegalNotice, Dock = DockStyle.Bottom, AutoSize = false, Height = 62, Padding = new Padding(10, 8, 10, 8),
-            BackColor = Color.FromArgb(255, 247, 220), Font = Ui.Bold
+            Text = LegalNotice,
+            Dock = DockStyle.Bottom,
+            AutoSize = false,
+            Height = 62,
+            Padding = new Padding(10, 8, 10, 8),
+            BackColor = Color.FromArgb(255, 247, 220),
+            Font = Ui.Bold
         };
 
         var grid = Ui.Grid();

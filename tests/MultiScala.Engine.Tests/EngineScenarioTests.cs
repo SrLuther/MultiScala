@@ -257,7 +257,8 @@ public sealed class EngineScenarioTests
         Assert.All(cells.Where(c => c.Kind != DayKind.Trabalho), c => Assert.Contains(c.Kind, new[] { DayKind.FolgaFeriado, DayKind.FolgaRetroativa }));
         Assert.Contains(cells, c => c.Kind == DayKind.FolgaFeriado);
     }
-    [Fact]    public void Regra_entre_pessoas_impossivel_e_diagnosticada_e_excecao_resolve()
+    [Fact]
+    public void Regra_entre_pessoas_impossivel_e_diagnosticada_e_excecao_resolve()
     {
         var s = Scenario.Acougue(2027, 1);
         // A1 e A4 têm a mesma referência de retroativa (sábado): não podem "não folgar juntos".

@@ -1,12 +1,13 @@
 <Project>
   <PropertyGroup>
     <!-- Single source of truth for every project assembly and package. -->
-    <MultiScalaVersion>0.5.0</MultiScalaVersion>
-    <!-- Versão de desenvolvimento da reconstrução do motor (não é release). -->
-    <MultiScalaVersionSuffix>dev.8</MultiScalaVersionSuffix>
-    <Version>$(MultiScalaVersion)-$(MultiScalaVersionSuffix)</Version>
+    <MultiScalaVersion>1.0.0</MultiScalaVersion>
+    <!-- Sufixo de pré-lançamento (ex.: dev.1). Vazio = versão estável. -->
+    <MultiScalaVersionSuffix></MultiScalaVersionSuffix>
+    <Version Condition="'$(MultiScalaVersionSuffix)' == ''">$(MultiScalaVersion)</Version>
+    <Version Condition="'$(MultiScalaVersionSuffix)' != ''">$(MultiScalaVersion)-$(MultiScalaVersionSuffix)</Version>
     <AssemblyVersion>$(MultiScalaVersion).0</AssemblyVersion>
     <FileVersion>$(MultiScalaVersion).0</FileVersion>
-    <InformationalVersion>$(MultiScalaVersion)-$(MultiScalaVersionSuffix)</InformationalVersion>
+    <InformationalVersion>$(Version)</InformationalVersion>
   </PropertyGroup>
 </Project>

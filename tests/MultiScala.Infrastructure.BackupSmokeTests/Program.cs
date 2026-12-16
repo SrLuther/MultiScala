@@ -72,7 +72,8 @@ try
     Require(matrixText.Contains(Convert.ToHexString(System.Text.Encoding.GetEncoding(1252).GetBytes(longName[..26])), StringComparison.Ordinal), "matrix wraps long employee names without cutting the first line");
     Require(matrixExtracted.Contains("08:00-17:00", StringComparison.Ordinal) && matrixExtracted.Contains("domingo amarelo", StringComparison.Ordinal)
         && matrixExtracted.Contains("Feriado municipal", StringComparison.Ordinal) && matrixExtracted.Contains("feriado laranja", StringComparison.Ordinal), "matrix PDF includes holiday label and distinct holiday/Sunday legend");
-    Require(matrixExtracted.Contains("MultiScala 0.3.0", StringComparison.Ordinal) && matrixExtracted.Contains("Gerado em 2026-02-02 15:04 UTC", StringComparison.Ordinal) && matrixExtracted.Contains("Revisão: 7", StringComparison.Ordinal), "PDF metadata includes product version, generation timestamp and supplied revision");
+    var expectedProductVersion = System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(SchedulePdfExportService).Assembly)?.InformationalVersion ?? "desconhecida";
+    Require(matrixExtracted.Contains("MultiScala " + expectedProductVersion, StringComparison.Ordinal) && matrixExtracted.Contains("Gerado em 2026-02-02 15:04 UTC", StringComparison.Ordinal) && matrixExtracted.Contains("Revisão: 7", StringComparison.Ordinal), "PDF metadata includes product version, generation timestamp and supplied revision");
     Require(matrixExtracted.Contains("Observação pública: Aviso público", StringComparison.Ordinal), "matrix includes the authorized public observation");
     Require(TextCommandsFitLandscapePages(matrix), "matrix text commands remain within the A4 landscape page bounds");
     Require(System.Text.Encoding.ASCII.GetString(calendar).Contains("/Count 29", StringComparison.Ordinal), "calendar export contains overview and date detail pages for February");

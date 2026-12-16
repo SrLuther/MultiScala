@@ -1056,7 +1056,7 @@ internal sealed partial class MainForm
         await ReloadEmployeeGroupAssignmentsAsync();
     }
 
-        private async Task AddGroupAsync()
+    private async Task AddGroupAsync()
     {
         if (!TryEditGroup(null, out var request)) return;
         await RequiredApi().AddGroupAsync(request);

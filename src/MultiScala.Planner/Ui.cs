@@ -31,7 +31,7 @@ internal static class Ui
 
     public static string FriendlyMessage(Exception ex) => ex switch
     {
-        NotImplementedException => "Esta parte do motor de escalas ainda está em construção nesta versão de avaliação.",
+        NotImplementedException => "Esta parte do motor de escalas ainda não está disponível nesta versão.",
         InvalidOperationException or ArgumentException => ex.Message,
         Microsoft.Data.Sqlite.SqliteException s when s.SqliteErrorCode == 19 => "Esta informação já existe ou está em uso por outro cadastro.",
         _ => "Ocorreu um problema inesperado."

@@ -76,8 +76,14 @@ internal static class Wizard
         var step = 0;
         using var dlg = new Form
         {
-            Text = "Primeiros passos", StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog,
-            MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false, ClientSize = new Size(560, 250), Font = Ui.Normal
+            Text = "Primeiros passos",
+            StartPosition = FormStartPosition.CenterParent,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            MaximizeBox = false,
+            MinimizeBox = false,
+            ShowInTaskbar = false,
+            ClientSize = new Size(560, 250),
+            Font = Ui.Normal
         };
         var title = new Label { Font = Ui.Title, AutoSize = true, Location = new Point(16, 14) };
         var text = new Label { AutoSize = false, Location = new Point(16, 56), Size = new Size(528, 100) };

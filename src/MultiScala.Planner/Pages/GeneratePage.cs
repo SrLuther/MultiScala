@@ -217,7 +217,11 @@ internal sealed class GeneratePage : PageBase
         {
             var col = new DataGridViewTextBoxColumn
             {
-                HeaderText = $"{AppState.DayAbbr(d.DayOfWeek)}\n{d:dd}", Width = 40, Tag = d, SortMode = DataGridViewColumnSortMode.NotSortable, ReadOnly = true
+                HeaderText = $"{AppState.DayAbbr(d.DayOfWeek)}\n{d:dd}",
+                Width = 40,
+                Tag = d,
+                SortMode = DataGridViewColumnSortMode.NotSortable,
+                ReadOnly = true
             };
             col.HeaderCell.Style.BackColor = !horizon.InMonth(d) ? ScheduleStyle.ForaDoMes : d.DayOfWeek == DayOfWeek.Sunday ? ScheduleStyle.DomingoCabecalho : ScheduleStyle.Cabecalho;
             _grid.Columns.Add(col);
@@ -387,7 +391,13 @@ internal sealed class GeneratePage : PageBase
 
     private static string KindName(DayKind? k) => k switch
     {
-        DayKind.Trabalho => "trabalho", DayKind.Folga => "folga", DayKind.FolgaRetroativa => "folga retroativa", DayKind.Fechado => "fechado", DayKind.Ausencia => "ausência", DayKind.FolgaFeriado => "folga do feriado", _ => "(vazio)"
+        DayKind.Trabalho => "trabalho",
+        DayKind.Folga => "folga",
+        DayKind.FolgaRetroativa => "folga retroativa",
+        DayKind.Fechado => "fechado",
+        DayKind.Ausencia => "ausência",
+        DayKind.FolgaFeriado => "folga do feriado",
+        _ => "(vazio)"
     };
 
     private string DescribeChanges(List<Change> changes, string title)
@@ -511,7 +521,10 @@ internal sealed class GeneratePage : PageBase
         using var dlg = new Form { Text = "Confirmar a última semana", StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(820, 440), MinimizeBox = false, ShowInTaskbar = false, Font = Ui.Normal };
         var top = new Label
         {
-            Dock = DockStyle.Top, AutoSize = false, Height = 62, Padding = new Padding(8),
+            Dock = DockStyle.Top,
+            AutoSize = false,
+            Height = 62,
+            Padding = new Padding(8),
             Text = $"Antes de gerar {App.MonthLabel}, confirme como foi a última semana de {AppState.MonthLabelOf(prev.Year, prev.Month)}. Clique num dia para marcar que o realizado foi diferente do planejado (trabalhou no lugar de folgar, ou o contrário). O realizado substitui o planejado na continuidade da nova escala."
         };
         var grid = Ui.Grid();

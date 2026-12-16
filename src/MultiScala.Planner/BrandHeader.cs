@@ -10,7 +10,12 @@ internal sealed class BrandHeader : Panel
     private readonly AppState _app;
     private readonly PictureBox _companyLogo = new()
     {
-        Dock = DockStyle.Right, Width = 170, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Back, Cursor = Cursors.Hand, Margin = new Padding(0)
+        Dock = DockStyle.Right,
+        Width = 170,
+        SizeMode = PictureBoxSizeMode.Zoom,
+        BackColor = Back,
+        Cursor = Cursors.Hand,
+        Margin = new Padding(0)
     };
     private readonly Label _companyName = new() { AutoSize = false, Dock = DockStyle.Fill, ForeColor = Color.White, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 13f, FontStyle.Bold) };
     private readonly ToolTip _tip = new();

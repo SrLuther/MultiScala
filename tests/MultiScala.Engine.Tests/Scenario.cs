@@ -111,7 +111,11 @@ internal static class Check
         var newSectors = rotate is null ? prev.Sectors : prev.Sectors.Select(s => s with { Groups = rotate(s.Groups, s.Id) }).ToList();
         return prev with
         {
-            Year = next.Item1, Month = next.Item2, Sectors = newSectors, FixedCells = fixedPrefix, Baseline = [],
+            Year = next.Item1,
+            Month = next.Item2,
+            Sectors = newSectors,
+            FixedCells = fixedPrefix,
+            Baseline = [],
             Continuity = new ContinuityState(sectors, emps)
         };
     }

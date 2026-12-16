@@ -2,6 +2,33 @@
 
 Este arquivo registra mudanças reais; funcionalidades planejadas ou dependentes de ambiente permanecem em pendências. A versão segue SemVer e sua única fonte é [`Directory.Build.props`](./Directory.Build.props).
 
+## [1.0.0] - 2026-12-16 — MultiScala Planner (novo motor de escalas)
+
+Primeira versão estável do novo núcleo, aprovada pelo proprietário do projeto para uso. Reúne as prévias
+0.5.0-dev.1 a dev.8 (detalhes abaixo).
+
+### Incluído
+- Motor CP-SAT (`MultiScala.Engine`) com regras formais em `docs/motor/REGRAS_FORMAIS.md`; validador independente (`MultiScala.Validation`) confere toda escala antes de publicar.
+- Banco novo e limpo (`MultiScala.Data`, SQLite v1, auditoria), separado do banco do sistema antigo.
+- Aplicativo `MultiScala.Planner` (Windows x64): painel de pendências, regras, políticas, setores e colaboradores, turnos e grupos, geração/edição/simulação/validação/publicação e PDF por setor; logos do MultiScala e da empresa; ícone próprio.
+- Pacote portátil para máquinas sem internet: executável único com .NET, SQLite, OR-Tools e DLLs do Visual C++ (`tools/empacotar-planner.ps1`).
+
+### Alterado
+- Janela e barra de status sem as marcas de "prévia"/"versão de avaliação".
+- `Directory.Build.props`: sufixo de pré-lançamento opcional (vazio = versão estável).
+
+### Testes desta versão (executados em 16/12/2026)
+- Build da solução (Debug e Release): 0 avisos, 0 erros; `dotnet format --verify-no-changes`: sem pendências (após aplicar o formatador).
+- Motor 30/30, validador 96/96, dados 19/19, integração 2/2.
+- Autoteste do executável publicado: aprovado (motor ótimo nos 3 setores fictícios, validador independente aprovou, PDF de amostra gerado); executável carrega OR-Tools e as DLLs do Visual C++ de dentro do próprio pacote.
+- Sistema antigo: `Infrastructure.SmokeTests` e `Infrastructure.BackupSmokeTests` passam (este último tinha a versão "0.3.0" fixa no teste; passou a comparar com a versão real do produto). `Api.SmokeTests` e `RetroactiveRest.SmokeTests` falham — falhas já existentes, reproduzidas no commit inicial `6ecb7e0` sem nenhuma alteração desta reconstrução (motor antigo).
+- Pendente: teste numa máquina Windows limpa, sem Visual C++ e sem internet.
+
+### Limitações conhecidas
+- O sistema antigo (`MultiScala.Desktop`/`MultiScala.Api`) continua no repositório e não foi integrado ao novo motor (Etapas 4–5); não há login, atualizador nem backup pela interface no Planner.
+- Importador da tabela real dez/jan ainda não existe.
+- O executável não tem assinatura digital (o Windows pode exibir o aviso do SmartScreen).
+
 ## [0.5.0-dev.8] - 2026-12-16 — Ícone do programa
 
 ### Adicionado

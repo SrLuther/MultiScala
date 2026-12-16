@@ -26,7 +26,7 @@ Set-Location $raiz
 
 [xml]$props = Get-Content (Join-Path $raiz 'Directory.Build.props') -Encoding UTF8
 $pg = $props.Project.PropertyGroup | Where-Object { $_.MultiScalaVersion } | Select-Object -First 1
-$versao = "$($pg.MultiScalaVersion)-$($pg.MultiScalaVersionSuffix)"
+$versao = if ([string]::IsNullOrWhiteSpace($pg.MultiScalaVersionSuffix)) { "$($pg.MultiScalaVersion)" } else { "$($pg.MultiScalaVersion)-$($pg.MultiScalaVersionSuffix)" }
 Write-Host "MultiScala Planner $versao"
 
 # 1. DLLs do Visual C++ (app-local), da instalação do Visual Studio.

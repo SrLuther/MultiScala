@@ -14,7 +14,7 @@ internal sealed class MainForm : Form
     {
         _app = app;
         _startTab = startTab;
-        Text = "MultiScala — prévia do novo motor";
+        Text = "MultiScala";
         Icon = Logos.AppIcon() ?? Icon;
         Font = Ui.Normal;
         StartPosition = FormStartPosition.CenterScreen;
@@ -29,7 +29,7 @@ internal sealed class MainForm : Form
         AddTab("Gerar escala", new GeneratePage(app));
 
         var bar = new StatusStrip { Dock = DockStyle.Bottom, SizingGrip = true };
-        bar.Items.Add(new ToolStripStatusLabel($"MultiScala {AppState.Version} (versão de avaliação)") { BorderSides = ToolStripStatusLabelBorderSides.Right });
+        bar.Items.Add(new ToolStripStatusLabel($"MultiScala {AppState.Version}") { BorderSides = ToolStripStatusLabelBorderSides.Right });
         bar.Items.Add(new ToolStripStatusLabel("Banco de dados: " + app.Store.DatabasePath) { Spring = true, TextAlign = ContentAlignment.MiddleLeft });
 
         Controls.Add(_tabs);

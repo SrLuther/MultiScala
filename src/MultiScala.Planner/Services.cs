@@ -18,7 +18,7 @@ internal static class Background
         catch (OperationCanceledException) { return new Outcome<T>(default, null, true); }
         catch (NotImplementedException)
         {
-            return new Outcome<T>(default, "Esta parte do motor de escalas ainda está em construção nesta versão de avaliação. Nada foi alterado.");
+            return new Outcome<T>(default, "Esta parte do motor de escalas ainda não está disponível nesta versão. Nada foi alterado.");
         }
         catch (Exception ex)
         {
@@ -35,7 +35,12 @@ internal static class Dialogs
     {
         using var dlg = new Form
         {
-            Text = title, StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(640, 440), MinimizeBox = false, ShowInTaskbar = false, Font = Ui.Normal
+            Text = title,
+            StartPosition = FormStartPosition.CenterParent,
+            ClientSize = new Size(640, 440),
+            MinimizeBox = false,
+            ShowInTaskbar = false,
+            Font = Ui.Normal
         };
         var box = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill, Text = text.Replace("\n", "\r\n"), BackColor = Color.White };
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, Height = 44, Padding = new Padding(8) };
